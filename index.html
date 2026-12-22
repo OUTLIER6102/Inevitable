@@ -1,0 +1,1581 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Dogecoin to the Moon — $1.00 Target Rocket</title>
+  <style>
+    :root {
+      --gold: #f7c948;
+      --rocket-x: 0px;
+      --rocket-y: 0px;
+      --flame-scale: 1;
+      --trail-scale: 1;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; margin: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #f8fafc;
+      background: #05071f;
+      overflow: hidden;
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 520px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 78% 16%, rgba(255, 244, 200, .12), transparent 24%),
+        linear-gradient(180deg, #05071f 0%, #101a4d 45%, #3a1c5e 78%, #6b274f 100%);
+    }
+
+    .stars, .clouds, .space-dust {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .star {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: #fff;
+      opacity: .8;
+      animation: twinkle var(--dur, 3s) ease-in-out infinite alternate;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes twinkle {
+      from { opacity: .15; transform: scale(.7); }
+      to   { opacity: 1; transform: scale(1.35); }
+    }
+
+    .space-dust {
+      background-image:
+        radial-gradient(1px 1px at 12% 22%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 34% 61%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 58% 12%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 71% 76%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 88% 43%, #fff 99%, transparent);
+      opacity: .45;
+    }
+
+    /* Flash overlay for up/down ticks */
+    .flash {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .scene.boosting .flash {
+      background: radial-gradient(circle at 48% 72%, rgba(253, 224, 71, .28), transparent 62%);
+      animation: flashPulse .9s ease-out;
+    }
+
+    .scene.dipping .flash {
+      background: radial-gradient(circle at 52% 58%, rgba(248, 113, 113, .24), transparent 62%);
+      animation: flashPulse .9s ease-out;
+    }
+
+    @keyframes flashPulse {
+      0%   { opacity: 0; }
+      18%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* Visible price route: Earth ($0) to Moon ($1) */
+    .route {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .route-base {
+      fill: none;
+      stroke: rgba(255, 255, 255, .22);
+      stroke-width: 2;
+      stroke-dasharray: 5 9;
+    }
+
+    .route-fill {
+      fill: none;
+      stroke-width: 4;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 8px rgba(250, 204, 21, .8));
+      transition: stroke-dashoffset 1.2s cubic-bezier(.18, .85, .28, 1);
+    }
+
+    .route-marker circle { fill: #0b102e; stroke: rgba(255, 255, 255, .45); stroke-width: 2; }
+    .route-marker.final circle { fill: #3b2a08; stroke: #facc15; stroke-width: 3; }
+    .route-marker text {
+      fill: #e2e8f0;
+      font-size: 7px;
+      font-weight: 700;
+      text-anchor: middle;
+      font-family: system-ui, sans-serif;
+      paint-order: stroke;
+      stroke: rgba(5, 7, 31, .9);
+      stroke-width: 2px;
+    }
+    .route-marker.final text { fill: #fde68a; font-size: 11px; }
+
+    /* Moon = $1.00 target */
+    .moon {
+      position: absolute;
+      top: 5%;
+      right: 7%;
+      z-index: 2;
+      width: clamp(110px, 16vw, 200px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 28%, #fffdf2 0%, #e6e2cf 48%, #a9a493 100%);
+      box-shadow:
+        0 0 60px rgba(255, 246, 205, .55),
+        0 0 150px rgba(255, 230, 160, .28),
+        0 0 0 10px rgba(253, 224, 71, .08),
+        inset -14px -12px 26px rgba(0, 0, 0, .2);
+      opacity: var(--moon-glow, .9);
+      transition: opacity 1s ease;
+    }
+
+    .scene.boosting .moon { animation: moonPulse 1.2s ease-out; }
+    .scene.dipping .moon { animation: moonDim 1.2s ease-out; }
+
+    @keyframes moonPulse {
+      0%   { filter: brightness(1); }
+      25%  { filter: brightness(1.9) drop-shadow(0 0 26px rgba(253, 230, 138, .9)); }
+      100% { filter: brightness(1); }
+    }
+
+    @keyframes moonDim {
+      0%   { filter: brightness(1); }
+      42%  { filter: brightness(.55) saturate(.6); }
+      100% { filter: brightness(1); }
+    }
+
+    .moon::before, .moon::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(120, 114, 98, .22);
+      box-shadow: inset 2px 2px 5px rgba(0, 0, 0, .18);
+    }
+
+    .moon::before {
+      width: 22%;
+      height: 22%;
+      top: 26%;
+      left: 24%;
+    }
+
+    .moon::after {
+      width: 14%;
+      height: 14%;
+      top: 58%;
+      left: 58%;
+      box-shadow:
+        inset 2px 2px 5px rgba(0, 0, 0, .18),
+        26px 8px 0 -4px rgba(120, 114, 98, .2);
+    }
+
+    .moon-label {
+      position: absolute;
+      top: calc(5% + clamp(110px, 16vw, 200px) + 8px);
+      right: 7%;
+      z-index: 2;
+      padding: 5px 12px;
+      border: 1px solid rgba(250, 204, 21, .55);
+      border-radius: 999px;
+      background: rgba(250, 204, 21, .14);
+      box-shadow: 0 0 22px rgba(250, 204, 21, .25);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      color: #fde68a;
+      white-space: nowrap;
+    }
+
+    .slogan {
+      position: absolute;
+      top: 7%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      width: min(520px, 42vw);
+      text-align: center;
+      line-height: 1.45;
+      pointer-events: none;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, .85), 0 0 24px rgba(250, 204, 21, .3);
+    }
+
+    .slogan strong {
+      display: block;
+      font-size: clamp(14px, 1.8vw, 22px);
+      font-weight: 900;
+      letter-spacing: .01em;
+      color: #fde68a;
+    }
+
+    .slogan span {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(11px, 1.35vw, 16px);
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Clouds & Earth */
+    .cloud {
+      position: absolute;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(226, 232, 240, .13);
+      filter: blur(9px);
+      animation: drift var(--dur, 26s) linear infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes drift {
+      from { transform: translateX(-30vw); }
+      to   { transform: translateX(130vw); }
+    }
+
+    .earth {
+      position: absolute;
+      left: 50%;
+      bottom: -56%;
+      width: 145%;
+      max-width: 1800px;
+      aspect-ratio: 1;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 12%, rgba(134, 239, 172, .75) 0 8%, transparent 9%),
+        radial-gradient(circle at 66% 8%, rgba(134, 239, 172, .55) 0 6%, transparent 7%),
+        radial-gradient(circle at 50% 0%, #5aa9e6 0%, #1d4e89 42%, #0b2450 72%);
+      box-shadow: 0 -10px 70px rgba(96, 165, 250, .28);
+      opacity: .95;
+    }
+
+    .earth::before {
+      content: "";
+      position: absolute;
+      inset: -3%;
+      border-radius: 50%;
+      box-shadow: 0 -2px 26px 8px rgba(125, 211, 252, .28);
+    }
+
+    /* Rocket base glide (driven by price vs $1) */
+    .rocket {
+      position: absolute;
+      left: 7%;
+      bottom: 2%;
+      width: clamp(84px, 10.5vw, 132px);
+      z-index: 3;
+      transform: translateX(-50%) translate(var(--rocket-x), var(--rocket-y));
+      transition: transform 1.6s cubic-bezier(.18, .85, .28, 1);
+      will-change: transform;
+    }
+
+    /* Transient kick layer for dramatic up/down motion */
+    .rocket-kick {
+      position: relative;
+      will-change: transform;
+    }
+
+    .rocket-kick.boost { animation: boost 1.15s cubic-bezier(.2, .9, .25, 1); }
+    .rocket-kick.dip   { animation: dip 1.35s cubic-bezier(.45, 0, .75, 1); }
+
+    @keyframes boost {
+      0%   { transform: translateY(16px) rotate(7deg) scale(.96); }
+      22%  { transform: translateY(-42px) rotate(-14deg) scale(1.08); }
+      48%  { transform: translateY(8px) rotate(-4deg) scale(.99); }
+      72%  { transform: translateY(-10px) rotate(2deg) scale(1.02); }
+      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    }
+
+    @keyframes dip {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+      6%   { transform: translate(-13px, 3px) rotate(-17deg) scale(1.06, .92); }
+      13%  { transform: translate(11px, 7px) rotate(14deg) scale(.93, 1.07); }
+      20%  { transform: translate(-10px, 12px) rotate(-12deg) scale(1.05, .94); }
+      27%  { transform: translate(8px, 18px) rotate(10deg) scale(.95, 1.05); }
+      38%  { transform: translate(-5px, 32px) rotate(-7deg) scale(1.02, .98); }
+      52%  { transform: translate(3px, 49px) rotate(6deg) scale(.98, 1.02); }
+      68%  { transform: translate(-2px, 55px) rotate(-4deg) scale(1.01, .99); }
+      84%  { transform: translate(1px, 30px) rotate(2deg) scale(.99, 1.01); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+    }
+
+    /* Rapid impact flashes, like the rocket is getting pummelled */
+    .dip .rocket-art { animation: beaten .7s steps(1) 1; }
+
+    @keyframes beaten {
+      0%, 100% { filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .35)); }
+      6%, 20%, 34% { filter: brightness(1.8) contrast(1.25) drop-shadow(0 0 14px rgba(248, 113, 113, .9)); }
+      13%, 27% { filter: brightness(.65) saturate(.6) drop-shadow(0 8px 12px rgba(0, 0, 0, .5)); }
+    }
+
+    .scene.dipping .stars { animation: dipShake .5s ease-in-out; }
+
+    @keyframes dipShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-7px, 3px); }
+      30% { transform: translate(8px, 4px); }
+      45% { transform: translate(-5px, 5px); }
+      60% { transform: translate(6px, 3px); }
+      80% { transform: translate(-2px, 2px); }
+    }
+
+    .rocket svg.rocket-art {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .35));
+    }
+
+    /* Real Doge meme photo sitting in the rocket window; SVG Doge shows if it fails to load. */
+    .dogecoin-img {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      width: 41.667%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border: 2px solid #ca8a04;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: 50% 32%;
+      background: #fff7d6;
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, .55), 0 3px 10px rgba(0, 0, 0, .35);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .flame {
+      transform: scaleY(var(--flame-scale));
+      transform-origin: 60px 148px;
+      transition: transform .5s ease;
+    }
+
+    .flame-inner {
+      transform-origin: 60px 158px;
+      animation: flicker .16s ease-in-out infinite alternate;
+    }
+
+    @keyframes flicker {
+      from { transform: scaleY(.9) scaleX(1); }
+      to   { transform: scaleY(1.12) scaleX(.92); }
+    }
+
+    .boost .flame-inner { animation-duration: .09s; }
+    .dip .flame-inner   { animation-duration: .32s; }
+    .dip .flame { animation: sputter .3s steps(2) 4; }
+
+    @keyframes sputter {
+      0%   { opacity: 1; }
+      50%  { opacity: .2; }
+      100% { opacity: 1; }
+    }
+
+    .trail {
+      position: absolute;
+      left: 50%;
+      top: 92%;
+      width: 16px;
+      height: 280px;
+      transform: translateX(-50%) scaleY(var(--trail-scale));
+      transform-origin: top center;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 213, 120, .8), rgba(251, 146, 60, .28) 35%, transparent 100%);
+      filter: blur(5px);
+      opacity: .85;
+      transition: transform .6s ease, opacity .5s ease;
+      z-index: -1;
+    }
+
+    .dip .trail {
+      opacity: .28;
+      background: linear-gradient(180deg, rgba(248, 113, 113, .55), rgba(239, 68, 68, .16) 40%, transparent 100%);
+    }
+
+    /* Speed streaks */
+    .speed-lines {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      width: 240px;
+      height: 320px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: -2;
+    }
+
+    .speed-lines i {
+      position: absolute;
+      left: calc(50% + var(--x, 0px));
+      top: 0;
+      width: 2px;
+      height: 70px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .85));
+      opacity: 0;
+    }
+
+    .boost .speed-lines i { animation: streak 1s ease-out forwards; animation-delay: var(--d, 0s); }
+    .dip .speed-lines i { animation: streakDown 1s ease-out forwards; animation-delay: var(--d, 0s); background: linear-gradient(180deg, rgba(251, 113, 133, .75), transparent); }
+
+    @keyframes streak {
+      0%   { opacity: 0; transform: translateY(-150px) scaleY(.4); }
+      25%  { opacity: .85; }
+      100% { opacity: 0; transform: translateY(170px) scaleY(1.6); }
+    }
+
+    @keyframes streakDown {
+      0%   { opacity: 0; transform: translateY(-150px) scaleY(.4); }
+      25%  { opacity: .7; }
+      100% { opacity: 0; transform: translateY(170px) scaleY(1.6); }
+    }
+
+    /* Sparks */
+    .burst {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    .burst i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      transform: rotate(var(--a)) translateY(0) scale(0);
+      opacity: 0;
+    }
+
+    .boost .burst i { animation: spark 1s ease-out forwards; animation-delay: var(--d, 0s); }
+    .dip .burst i { animation: sparkDown 1s ease-out forwards; animation-delay: var(--d, 0s); background: #fb7185; }
+
+    @keyframes spark {
+      0%   { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.3); }
+      18%  { opacity: 1; }
+      100% { opacity: 0; transform: rotate(var(--a)) translateY(-120px) scale(.1); }
+    }
+
+    @keyframes sparkDown {
+      0%   { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.3); }
+      18%  { opacity: 1; }
+      100% { opacity: 0; transform: rotate(var(--a)) translateY(110px) scale(.1); }
+    }
+
+    .callout {
+      position: absolute;
+      left: 50%;
+      top: -48px;
+      transform: translateX(-50%);
+      font-size: clamp(15px, 2.7vw, 24px);
+      font-weight: 900;
+      letter-spacing: .02em;
+      white-space: nowrap;
+      opacity: 0;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, .75);
+      pointer-events: none;
+    }
+
+    .boost .callout, .dip .callout { animation: callout 1.3s ease-out; }
+
+    @keyframes callout {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(22px) scale(.6); }
+      20%  { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(1.18); }
+      70%  { opacity: 1; }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-36px) scale(1); }
+    }
+
+    /* Red shockwave + tumbling Dogecoin debris during a dip */
+    .shockwave {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      border: 2px solid rgba(248, 113, 113, .85);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(.2);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dip .shockwave { animation: shockwave .95s ease-out; }
+
+    @keyframes shockwave {
+      0%   { opacity: .9; transform: translate(-50%, -50%) scale(.2); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(6.5); }
+    }
+
+    .debris {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    .debris i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-family: Georgia, serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: #facc15;
+      text-shadow: 0 0 8px rgba(250, 204, 21, .7), 0 2px 4px rgba(0, 0, 0, .6);
+      transform: translate(var(--dx, 0px), -10px) rotate(0deg) scale(.6);
+      opacity: 0;
+    }
+
+    .dip .debris i { animation: coinFall 1.15s ease-in forwards; animation-delay: var(--d, 0s); }
+
+    @keyframes coinFall {
+      0%   { opacity: 0; transform: translate(var(--dx, 0px), -10px) rotate(0deg) scale(.6); }
+      18%  { opacity: 1; }
+      100% { opacity: 0; transform: translate(calc(var(--dx, 0px) * 1.4), 130px) rotate(var(--rot, 180deg)) scale(1.1); }
+    }
+
+    /* HUD */
+    .panel {
+      position: absolute;
+      z-index: 6;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 18px;
+      background: rgba(9, 14, 40, .62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, .28);
+    }
+
+    .hud {
+      top: 20px;
+      left: 20px;
+      width: min(330px, calc(100vw - 40px));
+      padding: 18px 20px;
+    }
+
+    .btc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, .1);
+    }
+
+    .btc-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 11px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .btc-value { min-width: 0; text-align: right; }
+
+    .btc-price {
+      margin: 0;
+      font-size: clamp(18px, 2.2vw, 24px);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .btc-price span { color: #f7931a; }
+
+    .btc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px 10px;
+      margin-top: 4px;
+      font-size: 10px;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 6px;
+      font-size: 11px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      box-shadow: 0 0 0 4px rgba(148, 163, 184, .14);
+    }
+
+    .dot.live { background: #4ade80; box-shadow: 0 0 0 4px rgba(74, 222, 128, .15); }
+    .dot.error { background: #f87171; box-shadow: 0 0 0 4px rgba(248, 113, 113, .15); }
+    .dot.loading {
+      background: #facc15;
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, .16);
+      animation: dotPulse 1s ease-in-out infinite;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .35; transform: scale(.75); }
+    }
+
+    .price {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 44px);
+      font-weight: 800;
+      letter-spacing: -.035em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price, .btc-price { position: relative; }
+
+    .price-spinner {
+      display: none;
+      position: absolute;
+      top: 50%;
+      width: .62em;
+      height: .62em;
+      border: 3px solid rgba(255, 255, 255, .18);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      transform: translateY(-50%);
+      animation: priceSpin .8s linear infinite;
+    }
+
+    .price .price-spinner { left: 0; }
+    .btc-price .price-spinner { right: 0; border-top-color: #f7931a; }
+
+    @keyframes priceSpin {
+      from { transform: translateY(-50%) rotate(0deg); }
+      to { transform: translateY(-50%) rotate(360deg); }
+    }
+
+    .price.loading > span:not(.price-spinner),
+    .btc-price.loading > span:not(.price-spinner) { visibility: hidden; }
+
+    .price.loading .price-spinner,
+    .btc-price.loading .price-spinner { display: block; }
+
+    .price span { color: var(--gold); }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delta.up { color: #86efac; }
+    .delta.down { color: #fca5a5; }
+    .delta.hold { color: #cbd5e1; }
+
+    .status {
+      margin: 12px 0 0;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, .1);
+      font-size: 13px;
+      color: #e2e8f0;
+      min-height: 2.8em;
+    }
+
+    .alt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+
+    .bar {
+      height: 6px;
+      margin-top: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .12);
+      overflow: hidden;
+    }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #f97316, #facc15, #fef3c7);
+      transition: width 1.2s cubic-bezier(.22, .78, .24, 1);
+    }
+
+    .distance-note {
+      margin-top: 7px;
+      font-size: 11px;
+      color: rgba(226, 232, 240, .78);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, .1);
+    }
+
+    .ring {
+      width: 42px;
+      height: 42px;
+      flex: none;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: 4; }
+    .ring-fg {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-dasharray: 113.1;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset .3s linear;
+    }
+
+    .timer-copy { display: flex; flex-direction: column; line-height: 1.35; }
+
+    .timer-label {
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+
+    .timer-value {
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-value strong { color: var(--gold); }
+
+    .controls {
+      left: 20px;
+      bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px;
+    }
+
+    /* Looping Doge clip in the bottom-right corner */
+    .corner-video {
+      position: absolute;
+      right: 20px;
+      bottom: 20px;
+      z-index: 6;
+      width: clamp(140px, 18vw, 240px);
+      max-height: 34vh;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 16px;
+      background: #000;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, .45);
+      pointer-events: none;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 12px;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, .07);
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, transform .1s ease;
+    }
+
+    button:hover:not(:disabled) { background: rgba(255, 255, 255, .15); border-color: rgba(255, 255, 255, .3); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: .45; cursor: wait; }
+    button:focus-visible { outline: 2px solid #facc15; outline-offset: 2px; }
+
+    @media (max-width: 720px) {
+      .hud { top: 12px; left: 12px; width: calc(100vw - 24px); }
+      .controls { left: 12px; bottom: 12px; }
+      .corner-video { right: 12px; bottom: 78px; width: 132px; }
+      .slogan { top: 47%; width: calc(100vw - 24px); }
+      .slogan strong { font-size: 14px; }
+      .slogan span { font-size: 11px; }
+      .moon { top: 60%; right: 4%; width: 96px; }
+      .moon-label { top: calc(60% + 104px); right: 4%; font-size: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .star, .cloud, .flame-inner, .dot.loading, .price-spinner { animation: none !important; }
+      .rocket, .trail, .bar > i, .moon { transition-duration: .01ms !important; }
+      .rocket-kick, .boost .callout, .dip .callout, .boost .burst i,
+      .dip .burst i, .boost .speed-lines i, .dip .speed-lines i,
+      .scene.boosting .flash, .scene.dipping .flash, .scene.boosting .moon,
+      .scene.dipping .moon, .scene.dipping .stars, .dip .flame,
+      .dip .shockwave, .dip .debris i, .dip .rocket-art { animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene" id="scene">
+    <div class="space-dust" aria-hidden="true"></div>
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <div class="clouds" id="clouds" aria-hidden="true"></div>
+    <div class="flash" aria-hidden="true"></div>
+
+    <svg class="route" id="route" aria-hidden="true">
+      <defs>
+        <linearGradient id="routeGrad" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#fb923c"></stop>
+          <stop offset=".55" stop-color="#facc15"></stop>
+          <stop offset="1" stop-color="#fef3c7"></stop>
+        </linearGradient>
+      </defs>
+      <path class="route-base" id="routeBase"></path>
+      <path class="route-fill" id="routeFill" stroke="url(#routeGrad)"></path>
+      <g id="routeMarkers"></g>
+    </svg>
+
+    <div class="moon" id="moon" aria-hidden="true"></div>
+    <div class="moon-label" aria-hidden="true">MOON · $1.00 🎯</div>
+
+    <div class="slogan">
+      <strong>We're Not a Joke.</strong>
+      <span>We're the World's Second-Largest Proof-of-Work Blockchain.</span>
+    </div>
+
+    <div class="earth" aria-hidden="true"></div>
+
+    <div class="rocket" id="rocket">
+      <div class="rocket-kick" id="rocketKick">
+        <div class="speed-lines" id="speedLines" aria-hidden="true"></div>
+        <div class="trail" aria-hidden="true"></div>
+        <div class="burst" id="burst" aria-hidden="true"></div>
+        <div class="shockwave" aria-hidden="true"></div>
+        <div class="debris" id="debris" aria-hidden="true"></div>
+        <div class="callout" id="callout" aria-hidden="true"></div>
+
+        <svg class="rocket-art" viewBox="0 0 120 200" role="img" aria-label="A rocket with a Doge face on board">
+          <defs>
+            <linearGradient id="bodyGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#cbd5e1"/>
+              <stop offset=".45" stop-color="#ffffff"/>
+              <stop offset="1" stop-color="#94a3b8"/>
+            </linearGradient>
+            <radialGradient id="coinGrad" cx="35%" cy="30%" r="75%">
+              <stop offset="0" stop-color="#fff3b0"/>
+              <stop offset="1" stop-color="#eab308"/>
+            </radialGradient>
+            <linearGradient id="flameGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fde68a"/>
+              <stop offset=".45" stop-color="#fb923c"/>
+              <stop offset="1" stop-color="#ef4444" stop-opacity="0"/>
+            </linearGradient>
+
+            <!-- Hand-drawn Doge (Shiba Inu) head -->
+            <g id="dogeArt">
+              <path d="M20 44 L15 8 L44 31 Z" fill="#c98a3d" stroke="#7c4a16" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M80 44 L85 8 L56 31 Z" fill="#c98a3d" stroke="#7c4a16" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M24 37 L21 20 L37 32 Z" fill="#f2b6a2"/>
+              <path d="M76 37 L79 20 L63 32 Z" fill="#f2b6a2"/>
+              <ellipse cx="50" cy="58" rx="35" ry="30" fill="#d9984a" stroke="#7c4a16" stroke-width="2.5"/>
+              <path d="M50 38 C62 38 70 46 72 58 C64 52 56 50 50 50 C44 50 36 52 28 58 C30 46 38 38 50 38 Z" fill="#e8a95c"/>
+              <ellipse cx="50" cy="69" rx="25" ry="17" fill="#fff4e2"/>
+              <ellipse cx="36" cy="67" rx="12" ry="9" fill="#fffaf0"/>
+              <ellipse cx="64" cy="67" rx="12" ry="9" fill="#fffaf0"/>
+              <ellipse cx="38" cy="51" rx="4.5" ry="5.5" fill="#1c1917"/>
+              <ellipse cx="62" cy="51" rx="4.5" ry="5.5" fill="#1c1917"/>
+              <circle cx="39.5" cy="49" r="1.6" fill="#fff"/>
+              <circle cx="63.5" cy="49" r="1.6" fill="#fff"/>
+              <path d="M30 43 Q37 38 44 42" fill="none" stroke="#7c4a16" stroke-width="3" stroke-linecap="round"/>
+              <path d="M56 42 Q63 38 70 43" fill="none" stroke="#7c4a16" stroke-width="3" stroke-linecap="round"/>
+              <path d="M44 63 Q50 58 56 63 Q50 69 44 63 Z" fill="#1c1917"/>
+              <path d="M50 68 Q45 76 38 71 M50 68 Q55 76 62 71" fill="none" stroke="#6b4220" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M46 75 Q50 81 54 75 Q50 78 46 75 Z" fill="#f472b6"/>
+            </g>
+          </defs>
+
+          <g class="flame" aria-hidden="true">
+            <path d="M60 146 C45 166 49 187 60 200 C71 187 75 166 60 146 Z" fill="url(#flameGrad)"/>
+            <g class="flame-inner">
+              <path d="M60 154 C52 170 55 184 60 192 C65 184 68 170 60 154 Z" fill="#fff7cc"/>
+            </g>
+          </g>
+
+          <path d="M27 98 L8 142 L27 133 Z" fill="#dc2626"/>
+          <path d="M93 98 L112 142 L93 133 Z" fill="#dc2626"/>
+          <path d="M60 6 C83 27 94 55 94 89 V134 H26 V89 C26 55 37 27 60 6 Z" fill="url(#bodyGrad)" stroke="#64748b" stroke-width="2"/>
+          <path d="M60 6 C83 27 94 55 94 89 H26 C26 55 37 27 60 6 Z" fill="#ef4444"/>
+          <path d="M45 40 C50 30 55 23 60 18 C65 23 70 30 75 40 Z" fill="#fca5a5" opacity=".65"/>
+
+          <circle cx="60" cy="84" r="25" fill="#dbeafe" stroke="#64748b" stroke-width="4"/>
+          <circle cx="60" cy="84" r="21" fill="#fff7d6" stroke="#ca8a04" stroke-width="2"/>
+          <use href="#dogeArt" transform="translate(42 66) scale(0.36)"/>
+
+          <circle cx="60" cy="124" r="10" fill="url(#coinGrad)" stroke="#ca8a04" stroke-width="1.5"/>
+          <text x="60" y="130" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#8a6508">Ð</text>
+        </svg>
+        <img class="dogecoin-img" id="dogecoinImg" alt="" src="./dogecoin.webp">
+      </div>
+    </div>
+
+    <section class="panel hud" aria-label="Live Dogecoin and Bitcoin prices with countdown">
+      <p class="eyebrow"><span class="dot" id="dot"></span><span id="mode">Connecting…</span></p>
+      <h1 class="price"><span>$</span><span id="price">—</span><span class="price-spinner" aria-hidden="true"></span></h1>
+      <div class="meta">
+        <span class="delta hold" id="delta">Δ —</span>
+        <span id="change24h">24h —</span>
+        <span id="source">Source —</span>
+      </div>
+      <p class="status" id="status" aria-live="polite">Fetching the live price…</p>
+      <div class="alt-row"><span>To $1.00</span><span id="altitude">0%</span></div>
+      <div class="bar" role="progressbar" aria-label="Progress toward one dollar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barWrap"><i id="bar"></i></div>
+      <div class="distance-note" id="distanceNote">Waiting for price…</div>
+      <div class="timer-row">
+        <svg class="ring" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
+          <circle class="ring-fg" id="ringFg" cx="22" cy="22" r="18"></circle>
+        </svg>
+        <span class="timer-copy">
+          <span class="timer-label">Next refresh</span>
+          <span class="timer-value"><strong id="countdown">5m 00s</strong> remaining</span>
+        </span>
+      </div>
+      <div class="btc-row" aria-label="Live Bitcoin price">
+        <p class="btc-label"><span class="dot" id="btcDot"></span><span>BTC / USD</span></p>
+        <div class="btc-value">
+          <p class="btc-price"><span>$</span><span id="btcPrice">—</span><span class="price-spinner" aria-hidden="true"></span></p>
+          <div class="btc-meta">
+            <span class="delta hold" id="btcDelta">Δ —</span>
+            <span id="btcSource">Source —</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="panel controls">
+      <button type="button" id="refresh">Refresh now</button>
+      <button type="button" id="replay">Replay boost</button>
+    </div>
+
+    <video class="corner-video" id="cornerVideo" autoplay loop muted playsinline preload="auto" aria-label="Looping Doge clip">
+      <source src="./doge-miner.mp4" type="video/mp4">
+    </video>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var TARGET = 1.0;
+      var POLL_MS = 300000;
+      var RING_CIRCUMFERENCE = 2 * Math.PI * 18;
+
+      var SVG_NS = 'http://www.w3.org/2000/svg';
+
+      var scene = document.getElementById('scene');
+      var rocket = document.getElementById('rocket');
+      var kick = document.getElementById('rocketKick');
+      var moon = document.getElementById('moon');
+      var routeBase = document.getElementById('routeBase');
+      var routeFill = document.getElementById('routeFill');
+      var routeMarkers = document.getElementById('routeMarkers');
+      var dogecoinImg = document.getElementById('dogecoinImg');
+      var elDebris = document.getElementById('debris');
+      var elPrice = document.getElementById('price');
+      var elDelta = document.getElementById('delta');
+      var el24h = document.getElementById('change24h');
+      var elSource = document.getElementById('source');
+      var elBtcPrice = document.getElementById('btcPrice');
+      var elBtcDelta = document.getElementById('btcDelta');
+      var elBtcSource = document.getElementById('btcSource');
+      var elBtcDot = document.getElementById('btcDot');
+      var elStatus = document.getElementById('status');
+      var elMode = document.getElementById('mode');
+      var elDot = document.getElementById('dot');
+      var elAlt = document.getElementById('altitude');
+      var elBar = document.getElementById('bar');
+      var elBarWrap = document.getElementById('barWrap');
+      var elDistance = document.getElementById('distanceNote');
+      var elCallout = document.getElementById('callout');
+      var elCountdown = document.getElementById('countdown');
+      var elRing = document.getElementById('ringFg');
+      var btnRefresh = document.getElementById('refresh');
+      var btnReplay = document.getElementById('replay');
+
+      var PROVIDERS = [
+        {
+          name: 'CoinGecko',
+          url: function () { return 'https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd&include_24hr_change=true&_=' + Date.now(); },
+          parse: function (j) {
+            var d = j && j.dogecoin;
+            return { price: d && Number(d.usd), change24h: d && Number(d.usd_24h_change) };
+          }
+        },
+        {
+          name: 'Coinbase',
+          url: function () { return 'https://api.coinbase.com/v2/prices/DOGE-USD/spot?_=' + Date.now(); },
+          parse: function (j) { return { price: j && j.data && Number(j.data.amount), change24h: NaN }; }
+        },
+        {
+          name: 'CryptoCompare',
+          url: function () { return 'https://min-api.cryptocompare.com/data/price?fsym=DOGE&tsyms=USD&_=' + Date.now(); },
+          parse: function (j) { return { price: j && Number(j.USD), change24h: NaN }; }
+        },
+        {
+          name: 'Kraken',
+          url: function () { return 'https://api.kraken.com/0/public/Ticker?pair=XDGUSD&_=' + Date.now(); },
+          parse: function (j) {
+            var r = j && j.result && (j.result.XDGUSD || j.result.DOGEUSD || j.result.XXDGUSD);
+            return { price: r && Number(r.c && r.c[0]), change24h: NaN };
+          }
+        },
+        {
+          name: 'Binance',
+          url: function () { return 'https://api.binance.com/api/v3/ticker/price?symbol=DOGEUSDT&_=' + Date.now(); },
+          parse: function (j) { return { price: j && Number(j.price), change24h: NaN }; }
+        }
+      ];
+
+      var BTC_PROVIDERS = [
+        {
+          name: 'CoinGecko',
+          url: function () { return 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true&_=' + Date.now(); },
+          parse: function (j) {
+            var d = j && j.bitcoin;
+            return { price: d && Number(d.usd), change24h: d && Number(d.usd_24h_change) };
+          }
+        },
+        {
+          name: 'Coinbase',
+          url: function () { return 'https://api.coinbase.com/v2/prices/BTC-USD/spot?_=' + Date.now(); },
+          parse: function (j) { return { price: j && j.data && Number(j.data.amount), change24h: NaN }; }
+        },
+        {
+          name: 'CryptoCompare',
+          url: function () { return 'https://min-api.cryptocompare.com/data/price?fsym=BTC&tsyms=USD&_=' + Date.now(); },
+          parse: function (j) { return { price: j && Number(j.USD), change24h: NaN }; }
+        },
+        {
+          name: 'Kraken',
+          url: function () { return 'https://api.kraken.com/0/public/Ticker?pair=XBTUSD&_=' + Date.now(); },
+          parse: function (j) {
+            var r = j && j.result && (j.result.XXBTZUSD || j.result.XBTUSD || j.result.BTCUSD);
+            return { price: r && Number(r.c && r.c[0]), change24h: NaN };
+          }
+        },
+        {
+          name: 'Binance',
+          url: function () { return 'https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT&_=' + Date.now(); },
+          parse: function (j) { return { price: j && Number(j.price), change24h: NaN }; }
+        }
+      ];
+
+      var altitude = 0;
+      var previousPrice = null;
+      var lastProvider = 0;
+      var btcPreviousPrice = null;
+      var lastBtcProvider = 0;
+      var busy = false;
+      var nextTickAt = Date.now() + POLL_MS;
+      var effectTimer = null;
+      var routeLength = 0;
+      var routeSignature = '';
+
+      function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
+
+      function setMode(kind, text) {
+        elDot.className = 'dot ' + kind;
+        elMode.textContent = text;
+      }
+
+      function scheduleNext() {
+        nextTickAt = Date.now() + POLL_MS;
+      }
+
+      function formatCountdown(seconds) {
+        if (seconds < 60) { return seconds + 's'; }
+        var minutes = Math.floor(seconds / 60);
+        var secs = seconds % 60;
+        return minutes + 'm ' + (secs < 10 ? '0' : '') + secs + 's';
+      }
+
+      function updateCountdown() {
+        var total = POLL_MS / 1000;
+        var remaining = Math.max(0, Math.ceil((nextTickAt - Date.now()) / 1000));
+        elCountdown.textContent = formatCountdown(remaining);
+        elRing.style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - clamp(remaining / total, 0, 1))).toFixed(1);
+      }
+
+      function fetchJson(url) {
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, 8000);
+        return fetch(url, {
+          signal: controller.signal,
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        }).then(function (res) {
+          if (!res.ok) { throw new Error('HTTP ' + res.status); }
+          return res.json();
+        }).finally(function () { clearTimeout(timer); });
+      }
+
+      function getLivePrice() {
+        var errors = [];
+        var i;
+        var chain = Promise.resolve();
+
+        for (i = 0; i < PROVIDERS.length; i++) {
+          (function (index) {
+            chain = chain.then(function (result) {
+              if (result) { return result; }
+              var p = PROVIDERS[(lastProvider + index) % PROVIDERS.length];
+              return fetchJson(p.url()).then(function (json) {
+                var parsed = p.parse(json);
+                if (!isFinite(parsed.price) || parsed.price <= 0) { throw new Error('Invalid price'); }
+                lastProvider = (lastProvider + index) % PROVIDERS.length;
+                return {
+                  price: parsed.price,
+                  change24h: parsed.change24h,
+                  source: p.name
+                };
+              }).catch(function (err) {
+                errors.push(p.name + ': ' + err.message);
+                return null;
+              });
+            });
+          })(i);
+        }
+
+        return chain.then(function (result) {
+          if (result) { return result; }
+          throw new Error(errors.join(' | ') || 'No provider available');
+        });
+      }
+
+      function getBtcPrice() {
+        var errors = [];
+        var i;
+        var chain = Promise.resolve();
+
+        for (i = 0; i < BTC_PROVIDERS.length; i++) {
+          (function (index) {
+            chain = chain.then(function (result) {
+              if (result) { return result; }
+              var p = BTC_PROVIDERS[(lastBtcProvider + index) % BTC_PROVIDERS.length];
+              return fetchJson(p.url()).then(function (json) {
+                var parsed = p.parse(json);
+                if (!isFinite(parsed.price) || parsed.price <= 0) { throw new Error('Invalid price'); }
+                lastBtcProvider = (lastBtcProvider + index) % BTC_PROVIDERS.length;
+                return {
+                  price: parsed.price,
+                  change24h: parsed.change24h,
+                  source: p.name
+                };
+              }).catch(function (err) {
+                errors.push(p.name + ': ' + err.message);
+                return null;
+              });
+            });
+          })(i);
+        }
+
+        return chain.then(function (result) {
+          if (result) { return result; }
+          throw new Error(errors.join(' | ') || 'No provider available');
+        });
+      }
+
+      function buildRoute(startX, startY, endX, endY) {
+        var signature = [startX, startY, endX, endY].map(function (n) { return n.toFixed(1); }).join(':');
+        if (signature === routeSignature) { return; }
+        routeSignature = signature;
+
+        var midX = startX + (endX - startX) * 0.35;
+        var midY = startY - (startY - endY) * 0.62;
+        var d = 'M ' + startX.toFixed(1) + ' ' + startY.toFixed(1) +
+                ' Q ' + midX.toFixed(1) + ' ' + midY.toFixed(1) +
+                ' ' + endX.toFixed(1) + ' ' + endY.toFixed(1);
+
+        routeBase.setAttribute('d', d);
+        routeFill.setAttribute('d', d);
+        routeLength = routeFill.getTotalLength();
+        routeFill.style.strokeDasharray = routeLength.toFixed(1);
+
+        while (routeMarkers.firstChild) { routeMarkers.removeChild(routeMarkers.firstChild); }
+
+        // One labeled tick per $0.01, staggered so the numbers stay readable.
+        var labels = [];
+        for (var cent = 0; cent <= 100; cent++) {
+          labels.push({
+            t: cent / 100,
+            cent: cent,
+            text: cent === 100 ? '$1.00' : '$' + (cent / 100).toFixed(2)
+          });
+        }
+
+        labels.forEach(function (m) {
+          var pt = routeFill.getPointAtLength(routeLength * m.t);
+          var g = document.createElementNS(SVG_NS, 'g');
+          g.setAttribute('class', 'route-marker' + (m.cent === 100 ? ' final' : ''));
+
+          var c = document.createElementNS(SVG_NS, 'circle');
+          c.setAttribute('cx', pt.x.toFixed(1));
+          c.setAttribute('cy', pt.y.toFixed(1));
+          c.setAttribute('r', m.cent === 100 ? 8 : 2);
+
+          g.appendChild(c);
+
+          var offsets = [-14, 17, -26];
+          var txt = document.createElementNS(SVG_NS, 'text');
+          txt.setAttribute('x', pt.x.toFixed(1));
+          txt.setAttribute('y', (pt.y + offsets[m.cent % 3]).toFixed(1));
+          txt.textContent = m.text;
+          g.appendChild(txt);
+
+          routeMarkers.appendChild(g);
+        });
+      }
+
+      function render() {
+        var sceneRect = scene.getBoundingClientRect();
+        var moonRect = moon.getBoundingClientRect();
+        var rocketH = rocket.offsetHeight || 200;
+        var ratio = clamp(altitude / 100, 0, 1);
+
+        var startX = sceneRect.width * 0.07;
+        var endX = moonRect.width
+          ? moonRect.left - sceneRect.left + moonRect.width / 2
+          : startX + Math.min(sceneRect.width * 0.2, 220);
+        var startTop = sceneRect.height * 0.98 - rocketH;
+        var endTop = moonRect.height
+          ? moonRect.top - sceneRect.top + moonRect.height * 0.55
+          : sceneRect.height * 0.2;
+
+        var startCenterY = startTop + rocketH / 2;
+        var endCenterY = endTop + rocketH * 0.35;
+
+        buildRoute(startX, startCenterY, endX, endCenterY);
+
+        var pt = routeLength
+          ? routeFill.getPointAtLength(routeLength * ratio)
+          : { x: startX + (endX - startX) * ratio, y: startCenterY + (endCenterY - startCenterY) * ratio };
+        var x = pt.x - startX;
+        var y = (pt.y - rocketH / 2) - startTop;
+
+        routeFill.style.strokeDashoffset = (routeLength * (1 - ratio)).toFixed(1);
+        scene.style.setProperty('--rocket-y', y.toFixed(1) + 'px');
+        scene.style.setProperty('--rocket-x', x.toFixed(1) + 'px');
+        scene.style.setProperty('--moon-glow', (0.88 + ratio * 0.12).toFixed(2));
+
+        elAlt.textContent = Math.round(altitude) + '%';
+        elBar.style.width = altitude.toFixed(1) + '%';
+        elBarWrap.setAttribute('aria-valuenow', String(Math.round(altitude)));
+      }
+
+      function setDirection(kind) {
+        if (kind === 'up') {
+          scene.style.setProperty('--flame-scale', '1.6');
+          scene.style.setProperty('--trail-scale', '1.7');
+        } else if (kind === 'down') {
+          scene.style.setProperty('--flame-scale', '0.35');
+          scene.style.setProperty('--trail-scale', '0.3');
+        } else {
+          scene.style.setProperty('--flame-scale', '0.95');
+          scene.style.setProperty('--trail-scale', '0.9');
+        }
+
+        elDelta.className = 'delta ' + kind;
+      }
+
+      function triggerEffect(kind, pct) {
+        var sceneClass = kind === 'up' ? 'boosting' : 'dipping';
+        var kickClass = kind === 'up' ? 'boost' : 'dip';
+
+        scene.classList.remove('boosting', 'dipping');
+        kick.classList.remove('boost', 'dip');
+        void kick.offsetWidth;
+
+        if (kind === 'up') {
+          elCallout.textContent = '🚀 TO THE MOON!';
+        } else {
+          elCallout.textContent = isFinite(pct)
+            ? '📉 DIP ' + pct.toFixed(2) + '%'
+            : '📉 DIP!';
+        }
+
+        scene.classList.add(sceneClass);
+        kick.classList.add(kickClass);
+
+        clearTimeout(effectTimer);
+        effectTimer = setTimeout(function () {
+          scene.classList.remove('boosting', 'dipping');
+          kick.classList.remove('boost', 'dip');
+        }, 1700);
+      }
+
+      function formatPrice(p) {
+        return p.toFixed(p < 1 ? 5 : 2);
+      }
+
+      function applyPrice(price, change24h, source) {
+        elPrice.textContent = formatPrice(price);
+        elSource.textContent = 'Source ' + source;
+
+        if (isFinite(change24h)) {
+          el24h.textContent = '24h ' + (change24h >= 0 ? '+' : '') + change24h.toFixed(2) + '%';
+        } else {
+          el24h.textContent = '24h —';
+        }
+
+        altitude = clamp((price / TARGET) * 100, 0, 100);
+        elDistance.textContent = '$' + formatPrice(Math.min(price, TARGET)) +
+          ' (' + Math.round(Math.min(price, TARGET) * 100) + '¢) of $1.00 · ' +
+          Math.round((1 - altitude / 100) * 100) + '% to go';
+
+        var pct = previousPrice === null ? NaN : ((price - previousPrice) / previousPrice) * 100;
+        var kind = 'hold';
+
+        if (isFinite(pct) && Math.abs(pct) >= 0.01) {
+          kind = pct > 0 ? 'up' : 'down';
+          triggerEffect(kind, pct);
+        }
+
+        setDirection(kind);
+        if (!isFinite(pct)) {
+          elDelta.textContent = 'Δ —';
+        } else {
+          elDelta.textContent = 'Δ ' + (pct >= 0 ? '+' : '') + pct.toFixed(3) + '%';
+        }
+
+        if (kind === 'up') {
+          elStatus.textContent = 'Price up — boosting toward the $1.00 Moon 🚀';
+        } else if (kind === 'down') {
+          elStatus.textContent = 'Price down — rocket is dipping 📉';
+        } else if (previousPrice === null) {
+          elStatus.textContent = 'Tracking the $1.00 target — waiting for the next price check…';
+        } else {
+          elStatus.textContent = 'Price holding — steady orbit 🛰️';
+        }
+
+        previousPrice = price;
+        render();
+      }
+
+      function applyBtcPrice(price, change24h, source) {
+        elBtcPrice.textContent = price >= 1000
+          ? price.toLocaleString('en-US', { maximumFractionDigits: 0 })
+          : price.toFixed(2);
+        elBtcSource.textContent = 'Source ' + source;
+        elBtcDot.className = 'dot live';
+
+        var pct = btcPreviousPrice === null ? NaN : ((price - btcPreviousPrice) / btcPreviousPrice) * 100;
+        if (!isFinite(pct)) {
+          elBtcDelta.className = 'delta hold';
+          elBtcDelta.textContent = isFinite(change24h)
+            ? '24h ' + (change24h >= 0 ? '+' : '') + change24h.toFixed(2) + '%'
+            : 'Δ —';
+        } else {
+          elBtcDelta.className = 'delta ' + (pct >= 0 ? 'up' : 'down');
+          elBtcDelta.textContent = 'Δ ' + (pct >= 0 ? '+' : '') + pct.toFixed(3) + '%';
+        }
+
+        btcPreviousPrice = price;
+      }
+
+      function tick() {
+        if (busy) { return; }
+        busy = true;
+        scheduleNext();
+        btnRefresh.disabled = true;
+
+        // Show a loading state on both prices until their requests settle.
+        setMode('loading', 'Fetching live prices…');
+        elStatus.textContent = 'Fetching live prices…';
+        elSource.textContent = 'Source …';
+        elBtcDot.className = 'dot loading';
+        elBtcSource.textContent = 'Source …';
+        elBtcDelta.className = 'delta hold';
+        elBtcDelta.textContent = 'Δ …';
+        elPrice.parentNode.classList.add('loading');
+        elBtcPrice.parentNode.classList.add('loading');
+
+        Promise.allSettled([getLivePrice(), getBtcPrice()]).then(function (results) {
+          var doge = results[0];
+          var btc = results[1];
+
+          if (doge.status === 'fulfilled') {
+            setMode('live', 'Live price');
+            applyPrice(doge.value.price, doge.value.change24h, doge.value.source);
+          } else {
+            setMode('error', 'Live data unavailable');
+            elSource.textContent = 'Source unavailable';
+            elStatus.textContent = 'Could not reach the price APIs. Try “Refresh now”.';
+            console.warn('[DOGE rocket]', doge.reason && doge.reason.message);
+          }
+
+          if (btc.status === 'fulfilled') {
+            applyBtcPrice(btc.value.price, btc.value.change24h, btc.value.source);
+          } else {
+            elBtcDot.className = 'dot error';
+            elBtcPrice.textContent = '—';
+            elBtcSource.textContent = 'Source unavailable';
+            elBtcDelta.className = 'delta hold';
+            elBtcDelta.textContent = 'Δ —';
+            console.warn('[BTC ticker]', btc.reason && btc.reason.message);
+          }
+        }).finally(function () {
+          elPrice.parentNode.classList.remove('loading');
+          elBtcPrice.parentNode.classList.remove('loading');
+          busy = false;
+          btnRefresh.disabled = false;
+        });
+      }
+
+      // Decorative stars, clouds, streaks and sparks.
+      (function buildScene() {
+        var starFrag = document.createDocumentFragment();
+        var cloudFrag = document.createDocumentFragment();
+        var streakFrag = document.createDocumentFragment();
+        var sparkFrag = document.createDocumentFragment();
+        var debrisFrag = document.createDocumentFragment();
+        var i;
+
+        for (i = 0; i < 70; i++) {
+          var s = document.createElement('span');
+          s.className = 'star';
+          s.style.left = (Math.random() * 100).toFixed(2) + '%';
+          s.style.top = (Math.random() * 78).toFixed(2) + '%';
+          s.style.setProperty('--dur', (1.6 + Math.random() * 3.4).toFixed(2) + 's');
+          s.style.setProperty('--delay', (Math.random() * 3).toFixed(2) + 's');
+          if (Math.random() > 0.88) { s.style.transform = 'scale(1.8)'; }
+          starFrag.appendChild(s);
+        }
+
+        for (i = 0; i < 6; i++) {
+          var c = document.createElement('span');
+          c.className = 'cloud';
+          c.style.top = (28 + Math.random() * 48).toFixed(1) + '%';
+          c.style.width = (90 + Math.random() * 190).toFixed(0) + 'px';
+          c.style.setProperty('--dur', (22 + Math.random() * 30).toFixed(0) + 's');
+          c.style.setProperty('--delay', (-Math.random() * 40).toFixed(0) + 's');
+          cloudFrag.appendChild(c);
+        }
+
+        for (i = 0; i < 18; i++) {
+          var line = document.createElement('i');
+          line.style.setProperty('--x', (Math.random() * 220 - 110).toFixed(0) + 'px');
+          line.style.setProperty('--d', (Math.random() * 0.18).toFixed(2) + 's');
+          streakFrag.appendChild(line);
+        }
+
+        for (i = 0; i < 16; i++) {
+          var spark = document.createElement('i');
+          spark.style.setProperty('--a', (i * 22.5).toFixed(1) + 'deg');
+          spark.style.setProperty('--d', (Math.random() * 0.12).toFixed(2) + 's');
+          sparkFrag.appendChild(spark);
+        }
+
+        for (i = 0; i < 14; i++) {
+          var coin = document.createElement('i');
+          coin.textContent = 'Ð';
+          coin.style.setProperty('--dx', (Math.random() * 120 - 60).toFixed(0) + 'px');
+          coin.style.setProperty('--rot', (Math.random() * 420 - 210).toFixed(0) + 'deg');
+          coin.style.setProperty('--d', (Math.random() * 0.25).toFixed(2) + 's');
+          debrisFrag.appendChild(coin);
+        }
+
+        document.getElementById('stars').appendChild(starFrag);
+        document.getElementById('clouds').appendChild(cloudFrag);
+        document.getElementById('speedLines').appendChild(streakFrag);
+        document.getElementById('burst').appendChild(sparkFrag);
+        elDebris.appendChild(debrisFrag);
+      })();
+
+      dogecoinImg.addEventListener('error', function () { this.style.display = 'none'; });
+
+      var cornerVideo = document.getElementById('cornerVideo');
+      cornerVideo.muted = true;
+      cornerVideo.playbackRate = 0.5;
+      cornerVideo.addEventListener('loadedmetadata', function () {
+        cornerVideo.playbackRate = 0.5;
+      });
+      var playPromise = cornerVideo.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(function () {});
+      }
+
+      btnRefresh.addEventListener('click', tick);
+      btnReplay.addEventListener('click', function () {
+        triggerEffect('up');
+        setDirection('up');
+        elStatus.textContent = 'Replaying the ascent effect — price is unchanged.';
+      });
+
+      window.addEventListener('resize', render, { passive: true });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) { tick(); }
+      });
+
+      elRing.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(1);
+      render();
+      updateCountdown();
+      setInterval(updateCountdown, 250);
+      tick();
+      setInterval(tick, POLL_MS);
+    })();
+  </script>
+</body>
+</html>
