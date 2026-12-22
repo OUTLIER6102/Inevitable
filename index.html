@@ -608,7 +608,7 @@
 
     .btc-price {
       margin: 0;
-      font-size: clamp(18px, 2.2vw, 24px);
+      font-size: clamp(14px, 2.2vw, 24px);
       font-weight: 800;
       letter-spacing: -.03em;
       line-height: 1.1;
@@ -663,7 +663,7 @@
 
     .price {
       margin: 0;
-      font-size: clamp(30px, 5vw, 44px);
+      font-size: clamp(22px, 5vw, 44px);
       font-weight: 800;
       letter-spacing: -.035em;
       line-height: 1.1;
@@ -847,7 +847,7 @@
     button:focus-visible { outline: 2px solid #facc15; outline-offset: 2px; }
 
     @media (max-width: 720px) {
-      .hud { top: 12px; left: 12px; width: calc(100vw - 24px); }
+      .hud { top: 12px; left: 12px; padding: 12px 14px; }
       .controls { left: 12px; bottom: 12px; }
       .corner-video { right: 12px; bottom: 78px; width: 132px; }
       .slogan { top: 47%; width: calc(100vw - 24px); }
@@ -855,6 +855,8 @@
       .slogan span { font-size: 11px; }
       .moon { top: 60%; right: 4%; width: 96px; }
       .moon-label { top: calc(60% + 104px); right: 4%; font-size: 10px; }
+      /* Compact the price card on phones: tighter status block */
+      .status { margin: 8px 0 0; padding-top: 8px; min-height: 1.6em; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1133,6 +1135,13 @@
       var effectTimer = null;
       var routeLength = 0;
       var routeSignature = '';
+      var routeZoneStart = 0; // cents, inclusive lower edge of the focused $0.01 window
+      var routeZoneEnd = 1;   // cents, exclusive upper edge
+      var routeProgress = 0;
+      // Keep visible space at both ends for the ellipses, while giving the
+      // current one-cent zone most of the route.
+      var routeWindowStart = 0.12;
+      var routeWindowEnd = 0.88;
 
       function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
 
@@ -1239,7 +1248,7 @@
       }
 
       function buildRoute(startX, startY, endX, endY) {
-        var signature = [startX, startY, endX, endY].map(function (n) { return n.toFixed(1); }).join(':');
+        var signature = [startX, startY, endX, endY, routeZoneStart, routeZoneEnd].map(function (n) { return Number(n).toFixed(3); }).join(':');
         if (signature === routeSignature) { return; }
         routeSignature = signature;
 
@@ -1256,36 +1265,55 @@
 
         while (routeMarkers.firstChild) { routeMarkers.removeChild(routeMarkers.firstChild); }
 
-        // One labeled tick per $0.01, staggered so the numbers stay readable.
+        // The active one-cent zone is expanded across the middle of the route,
+        // with 0.001 increments. The full $0-to-$1 endpoints remain visible.
+        var zoneSpan = routeWindowEnd - routeWindowStart;
+        var zoneSteps = 10; // 0.001 increments across a 0.01 zone
         var labels = [];
-        for (var cent = 0; cent <= 100; cent++) {
-          labels.push({
-            t: cent / 100,
-            cent: cent,
-            text: cent === 100 ? '$1.00' : '$' + (cent / 100).toFixed(2)
-          });
+
+        for (var i = 0; i <= zoneSteps; i++) {
+          var value = (routeZoneStart / 100) + (i / zoneSteps) * 0.01;
+          var t = routeWindowStart + (i / zoneSteps) * zoneSpan;
+          labels.push({ t: t, value: value, text: value.toFixed(3) });
         }
 
-        labels.forEach(function (m) {
+        labels.forEach(function (m, i) {
           var pt = routeFill.getPointAtLength(routeLength * m.t);
           var g = document.createElementNS(SVG_NS, 'g');
-          g.setAttribute('class', 'route-marker' + (m.cent === 100 ? ' final' : ''));
+          g.setAttribute('class', 'route-marker');
 
           var c = document.createElementNS(SVG_NS, 'circle');
           c.setAttribute('cx', pt.x.toFixed(1));
           c.setAttribute('cy', pt.y.toFixed(1));
-          c.setAttribute('r', m.cent === 100 ? 8 : 2);
-
+          c.setAttribute('r', 2.5);
           g.appendChild(c);
 
-          var offsets = [-14, 17, -26];
           var txt = document.createElementNS(SVG_NS, 'text');
           txt.setAttribute('x', pt.x.toFixed(1));
-          txt.setAttribute('y', (pt.y + offsets[m.cent % 3]).toFixed(1));
+          txt.setAttribute('y', (pt.y + (i % 2 === 0 ? -13 : 18)).toFixed(1));
+          txt.setAttribute('font-size', '8.5');
           txt.textContent = m.text;
           g.appendChild(txt);
-
           routeMarkers.appendChild(g);
+        });
+
+        // Full-journey endpoints and continuation markers outside the focus zone.
+        [
+          { t: 0, text: '0', anchor: 'start', dx: 3, dy: 20, endpoint: true },
+          { t: routeWindowStart / 2, text: '...', anchor: 'middle', dx: 0, dy: -8 },
+          { t: (routeWindowEnd + 1) / 2, text: '...', anchor: 'middle', dx: 0, dy: -8 },
+          { t: 1, text: '1', anchor: 'end', dx: -3, dy: -12, endpoint: true }
+        ].forEach(function (edge) {
+          var pt = routeFill.getPointAtLength(routeLength * edge.t);
+          var label = document.createElementNS(SVG_NS, 'text');
+          label.setAttribute('x', (pt.x + edge.dx).toFixed(1));
+          label.setAttribute('y', (pt.y + edge.dy).toFixed(1));
+          label.setAttribute('text-anchor', edge.anchor);
+          label.setAttribute('fill', edge.endpoint ? '#fde68a' : '#cbd5e1');
+          label.setAttribute('font-size', edge.endpoint ? '13' : '15');
+          label.setAttribute('font-weight', '900');
+          label.textContent = edge.text;
+          routeMarkers.appendChild(label);
         });
       }
 
@@ -1293,7 +1321,10 @@
         var sceneRect = scene.getBoundingClientRect();
         var moonRect = moon.getBoundingClientRect();
         var rocketH = rocket.offsetHeight || 200;
-        var ratio = clamp(altitude / 100, 0, 1);
+        // Map the live price into the enlarged middle section of the route;
+        // the outer sections stay reserved for the continuation ellipses.
+        var ratio = routeWindowStart +
+          clamp(routeProgress, 0, 1) * (routeWindowEnd - routeWindowStart);
 
         var startX = sceneRect.width * 0.07;
         var endX = moonRect.width
@@ -1380,7 +1411,12 @@
           el24h.textContent = '24h —';
         }
 
+        // Keep the full $1 target progress in the HUD, but magnify the current
+        // one-cent interval on the route so small price moves are visible.
         altitude = clamp((price / TARGET) * 100, 0, 100);
+        routeZoneStart = clamp(Math.floor(price * 100 + 1e-8), 0, 99);
+        routeZoneEnd = routeZoneStart + 1;
+        routeProgress = clamp((price - (routeZoneStart / 100)) / 0.01, 0, 1);
         elDistance.textContent = '$' + formatPrice(Math.min(price, TARGET)) +
           ' (' + Math.round(Math.min(price, TARGET) * 100) + '¢) of $1.00 · ' +
           Math.round((1 - altitude / 100) * 100) + '% to go';
