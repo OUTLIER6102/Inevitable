@@ -1088,17 +1088,19 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
+        overflow-x: hidden;
+        overflow-y: hidden;
         padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
       }
       .hud {
         position: relative;
         top: auto;
         left: auto;
-        width: min(320px, calc(100vw - 20px));
-        max-width: 100%;
-        padding: 10px 12px;
+        width: min(232px, calc(100vw - 112px));
+        max-width: calc(100vw - 112px);
+        padding: 9px 10px;
         border-radius: 14px;
-        background: rgba(9, 14, 40, .5);
+        background: rgba(9, 14, 40, .52);
         box-shadow: 0 10px 28px rgba(0, 0, 0, .2);
         z-index: 6;
         flex: 0 0 auto;
@@ -1109,8 +1111,8 @@
         top: auto;
         left: auto;
         transform: none;
-        width: min(520px, calc(100vw - 170px));
-        max-width: 100%;
+        width: min(320px, calc(100vw - 20px));
+        max-width: calc(100vw - 20px);
         margin: 10px 0 0;
         text-align: left;
         z-index: 5;
@@ -1121,9 +1123,10 @@
       .slogan strong {
         display: block;
         font-size: 14px;
-        line-height: 1.25;
+        line-height: 1.3;
         overflow-wrap: anywhere;
         word-break: break-word;
+        white-space: normal;
       }
       .slogan span {
         display: block;
@@ -1132,6 +1135,7 @@
         margin-top: 4px;
         overflow-wrap: anywhere;
         word-break: break-word;
+        white-space: normal;
         text-wrap: pretty;
       }
       /* Keep moon in the top-right corner on tight screens; curve adapts to its position */
@@ -1169,49 +1173,67 @@
       .corner-video {
         right: max(10px, env(safe-area-inset-right));
         bottom: calc(max(10px, env(safe-area-inset-bottom)) + 52px);
-        width: min(34vw, 156px);
-        max-height: 20vh;
+        width: min(28vw, 132px);
+        max-height: 17vh;
         border-radius: 12px;
         opacity: .95;
         z-index: 7;
       }
       .earth { bottom: -64%; width: 175%; }
-      /* compact HUD details when space is constrained */
-      .status, .distance-note { display: none; }
-      .timer-row { margin-top: 8px; padding-top: 8px; }
-      .btc-row { margin-top: 8px; padding-top: 8px; }
-      .meta #source { display: none; }
+      /* compact but complete HUD details when space is constrained */
+      .meta { flex-direction: column; align-items: flex-start; gap: 2px; }
+      .distance-note { display: block !important; margin-top: 6px; font-size: 10px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+      .timer-row { display: flex !important; margin-top: 8px; padding-top: 8px; gap: 8px; align-items: flex-start; }
+      .timer-copy { display: flex; flex-direction: column; gap: 2px; }
+      .timer-value { white-space: normal; line-height: 1.3; }
+      .btc-row { margin-top: 8px; padding-top: 8px; flex-direction: column; align-items: flex-start; gap: 4px; }
+      .btc-value { width: 100%; text-align: left; }
+      .btc-price { text-align: left; }
+      .btc-meta { justify-content: flex-start; }
+      .meta #source { display: inline; }
+    }
+
+    @media (max-width: 560px) {
+      .status { display: none !important; }
     }
 
     @media (max-width: 430px) {
       .hud {
-        width: min(210px, calc(100vw - 20px));
-        padding: 8px 10px;
+        width: 184px;
+        max-width: calc(100vw - 96px);
+        padding: 8px 9px;
         border-radius: 12px;
-        background: rgba(9, 14, 40, .42);
+        background: rgba(9, 14, 40, .54);
       }
-      .eyebrow { margin: 0 0 3px; font-size: 8px; gap: 5px; letter-spacing: .08em; color: rgba(226,232,240,.86); white-space: nowrap; }
-      .eyebrow span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
-      .dot { width: 6px; height: 6px; box-shadow: none; flex: none; }
-      .price { font-size: 24px; line-height: 1.1; margin: 0; display: block; min-height: 1.1em; }
-      .meta { margin-top: 4px; font-size: 9px; gap: 2px 8px; flex-wrap: wrap; align-items: center; min-height: 1.2em; }
-      #change24h { white-space: nowrap; }
-      .timer-row { display: none !important; }
-      .alt-row { margin-top: 6px; font-size: 8px; letter-spacing: .06em; color: rgba(226,232,240,.74); }
+      .eyebrow { margin: 0 0 3px; font-size: 7px; gap: 4px; letter-spacing: .05em; color: rgba(226,232,240,.88); white-space: normal; line-height: 1.3; align-items: flex-start; }
+      .eyebrow span:last-child { white-space: normal; overflow: visible; text-overflow: clip; max-width: none; }
+      .dot { width: 6px; height: 6px; box-shadow: none; flex: none; margin-top: 2px; }
+      .price { font-size: 22px; line-height: 1.1; margin: 0; display: block; min-height: 1.1em; }
+      .meta { margin-top: 4px; font-size: 8px; gap: 2px; flex-direction: column; align-items: flex-start; min-height: 1.2em; }
+      #change24h { white-space: normal; }
+      .status { display: none !important; }
+      .distance-note { display: block !important; margin-top: 4px; font-size: 8px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+      .alt-row { margin-top: 6px; font-size: 7px; letter-spacing: .04em; color: rgba(226,232,240,.74); gap: 6px; }
       .bar { height: 4px; margin-top: 4px; }
-      .btc-row { margin-top: 6px; padding-top: 6px; gap: 8px; min-height: 18px; }
-      .btc-label { font-size: 8px; gap: 5px; letter-spacing: .08em; }
-      .btc-price { font-size: 13px; line-height: 1.1; min-width: 52px; text-align: right; }
-      .btc-meta { display: none; }
-      .slogan { width: calc(100vw - 124px); max-width: 300px; margin-top: 8px; }
-      .slogan strong { font-size: 13px; }
-      .slogan span { font-size: 9.5px; margin-top: 3px; }
-      .moon { width: 76px; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
-      .moon-label { top: calc(max(8px, env(safe-area-inset-top)) + 82px); right: max(6px, env(safe-area-inset-right)); font-size: 8px; padding: 3px 7px; }
-      .rocket { width: clamp(104px, 29vw, 132px); left: 13%; bottom: 11%; }
-      .corner-video { width: 112px; height: 80px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 42px); right: max(8px, env(safe-area-inset-right)); }
+      .timer-row { display: flex !important; margin-top: 6px; padding-top: 6px; gap: 6px; align-items: flex-start; }
+      .ring { width: 24px; height: 24px; flex: none; margin-top: 1px; }
+      .timer-label { font-size: 7px; display: block; line-height: 1.2; }
+      .timer-value { font-size: 9px; line-height: 1.3; white-space: normal; }
+      .btc-row { margin-top: 6px; padding-top: 6px; gap: 4px; min-height: 18px; align-items: flex-start; flex-direction: column; }
+      .btc-label { font-size: 7px; gap: 4px; letter-spacing: .06em; }
+      .btc-value { width: 100%; text-align: left; }
+      .btc-price { font-size: 12px; line-height: 1.1; min-width: 0; text-align: left; }
+      .btc-meta { display: flex; margin-top: 2px; gap: 2px 4px; font-size: 7px; justify-content: flex-start; flex-wrap: wrap; }
+      .slogan { width: min(252px, calc(100vw - 20px)); max-width: calc(100vw - 20px); margin-top: 8px; }
+      .slogan strong, .slogan span { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+      .slogan strong { font-size: 12px; line-height: 1.3; }
+      .slogan span { font-size: 9px; margin-top: 3px; line-height: 1.4; }
+      .moon { width: 68px; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
+      .moon-label { top: calc(max(8px, env(safe-area-inset-top)) + 74px); right: max(6px, env(safe-area-inset-right)); font-size: 7px; padding: 3px 6px; }
+      .rocket { width: clamp(100px, 28vw, 128px); left: 14%; bottom: 10%; }
+      .corner-video { width: 84px; height: 58px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 40px); right: max(8px, env(safe-area-inset-right)); }
       .controls { left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); padding: 4px; gap: 4px; }
-      button { padding: 7px 9px; font-size: 10px; }
+      button { padding: 7px 8px; font-size: 9px; }
       .earth { bottom: -70%; width: 190%; }
     }
 
