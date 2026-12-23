@@ -1084,55 +1084,109 @@
       .hud {
         top: max(10px, env(safe-area-inset-top));
         left: max(10px, env(safe-area-inset-left));
-        width: min(320px, calc(100vw - 20px));
-        padding: 12px 13px;
-        border-radius: 16px;
+        width: min(280px, calc(100vw - 20px));
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: rgba(9, 14, 40, .46);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, .2);
       }
       .controls {
         left: max(10px, env(safe-area-inset-left));
         bottom: max(10px, env(safe-area-inset-bottom));
-        padding: 8px;
+        padding: 6px;
         gap: 6px;
+        background: rgba(9, 14, 40, .38);
       }
       .corner-video {
         right: max(10px, env(safe-area-inset-right));
-        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 68px);
-        width: min(34vw, 132px);
-        max-height: 18vh;
-        border-radius: 14px;
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 54px);
+        width: min(28vw, 112px);
+        max-height: 16vh;
+        border-radius: 12px;
+        opacity: .92;
       }
-      .slogan { top: 48%; width: calc(100vw - 24px); }
-      .slogan strong { font-size: 14px; }
-      .slogan span { font-size: 11px; }
-      .moon { top: 58%; right: 4%; width: 92px; }
-      .moon-label { top: calc(58% + 100px); right: 4%; font-size: 10px; padding: 4px 10px; }
-      /* Compact the price card on phones: tighter status block */
-      .eyebrow { margin-bottom: 4px; font-size: 10px; }
-      .price { font-size: clamp(28px, 8.2vw, 38px); }
-      .meta { gap: 4px 10px; margin-top: 6px; font-size: 11px; }
-      .status { margin: 8px 0 0; padding-top: 8px; min-height: 0; font-size: 12px; line-height: 1.35; }
-      .alt-row { margin-top: 8px; font-size: 10px; }
-      .distance-note { font-size: 10px; line-height: 1.35; }
-      .timer-row { margin-top: 9px; padding-top: 9px; gap: 8px; }
-      .ring { width: 36px; height: 36px; }
-      .timer-label { font-size: 9px; }
-      .timer-value { font-size: 12px; }
-      .btc-row { margin-top: 9px; padding-top: 9px; gap: 8px; align-items: flex-start; }
-      .btc-label { font-size: 10px; gap: 6px; }
-      .btc-price { font-size: 18px; }
-      .btc-meta { gap: 2px 8px; font-size: 9px; }
-      button { padding: 8px 10px; font-size: 11px; }
+      .slogan { top: 44%; width: min(340px, calc(100vw - 132px)); left: 54%; }
+      .slogan strong { font-size: 13px; }
+      .slogan span { font-size: 10px; }
+      .moon { top: 52%; right: 4%; width: 88px; }
+      .moon-label { top: calc(52% + 94px); right: 4%; font-size: 9px; padding: 4px 8px; }
+      /* Compact the price card on phones: keep essentials, free scene space */
+      .eyebrow { margin-bottom: 2px; font-size: 9px; gap: 6px; letter-spacing: .12em; }
+      .dot { width: 7px; height: 7px; }
+      .price { font-size: clamp(24px, 7.2vw, 32px); line-height: 1; }
+      .meta { gap: 2px 8px; margin-top: 4px; font-size: 10px; }
+      .status { display: none; }
+      .alt-row { margin-top: 7px; font-size: 9px; letter-spacing: .08em; }
+      .bar { height: 5px; margin-top: 5px; }
+      .distance-note { display: none; }
+      .timer-row { margin-top: 7px; padding-top: 7px; gap: 0; }
+      .ring { display: none; }
+      .timer-copy { flex-direction: row; align-items: baseline; gap: 6px; }
+      .timer-label { font-size: 9px; letter-spacing: .08em; }
+      .timer-value { font-size: 11px; }
+      .timer-value strong { font-size: 11px; }
+      .btc-row { margin-top: 7px; padding-top: 7px; gap: 8px; align-items: center; }
+      .btc-label { font-size: 9px; gap: 6px; letter-spacing: .1em; }
+      .btc-price { font-size: 15px; }
+      .btc-meta { margin-top: 2px; gap: 2px 6px; font-size: 9px; }
+      button { padding: 7px 9px; font-size: 10px; }
+      .rocket { width: clamp(92px, 24vw, 118px); left: 8%; bottom: 4%; }
     }
 
     @media (max-width: 430px) {
-      .scene { min-height: 640px; }
-      .hud { width: min(300px, calc(100vw - 20px)); padding: 11px 12px; }
-      .status { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-      .distance-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-      .rocket { width: clamp(78px, 24vw, 108px); left: 8%; bottom: 3%; }
-      .corner-video { width: min(30vw, 112px); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 62px); }
-      .moon { width: 84px; top: 57%; }
-      .moon-label { top: calc(57% + 90px); font-size: 9px; }
+      .scene { min-height: 100dvh; }
+      /* Ultra-compact price pill so the rocket scene gets the space */
+      .hud {
+        top: max(8px, env(safe-area-inset-top));
+        left: max(8px, env(safe-area-inset-left));
+        width: auto;
+        max-width: 148px;
+        padding: 7px 9px 6px;
+        border-radius: 12px;
+        background: rgba(9, 14, 40, .18);
+        border-color: rgba(255,255,255,.08);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        box-shadow: none;
+      }
+      .eyebrow { margin: 0 0 2px; font-size: 8px; gap: 5px; letter-spacing: .08em; color: rgba(226,232,240,.75); }
+      .eyebrow span:last-child { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dot { width: 6px; height: 6px; box-shadow: none; }
+      .price { font-size: 22px; line-height: 1; letter-spacing: -.02em; }
+      .meta { margin-top: 2px; font-size: 9px; gap: 4px; }
+      .meta #source, .meta #change24h { display: none; }
+      .status, .distance-note, .timer-row, .btc-row, .alt-row { display: none !important; }
+      .bar { height: 3px; margin-top: 5px; background: rgba(255,255,255,.08); }
+      /* Give the rocket-to-moon scene the full stage */
+      .rocket { width: clamp(112px, 31vw, 148px); left: 11%; bottom: 8%; z-index: 4; }
+      .slogan { top: 13%; left: 38%; width: min(190px, calc(100vw - 150px)); text-align: left; opacity: .9; }
+      .slogan strong { font-size: 11px; line-height: 1.25; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+      .slogan span { display: none; }
+      .moon { width: 104px; top: 7%; right: 3%; }
+      .moon-label { top: calc(7% + 110px); right: 3%; font-size: 8px; padding: 3px 7px; background: rgba(250, 204, 21, .1); }
+      .corner-video {
+        width: 78px;
+        max-height: 11vh;
+        right: max(8px, env(safe-area-inset-right));
+        bottom: calc(max(8px, env(safe-area-inset-bottom)) + 40px);
+        border-radius: 10px;
+        opacity: .78;
+        box-shadow: 0 8px 20px rgba(0,0,0,.3);
+      }
+      .controls {
+        left: max(8px, env(safe-area-inset-left));
+        bottom: max(8px, env(safe-area-inset-bottom));
+        padding: 3px;
+        gap: 4px;
+        background: rgba(9, 14, 40, .18);
+        border-color: rgba(255,255,255,.08);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        box-shadow: none;
+      }
+      button { padding: 6px 7px; font-size: 9px; border-radius: 8px; background: rgba(255,255,255,.05); }
+      .earth { bottom: -64%; width: 175%; }
+      .route-marker text { font-size: 6.5px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
