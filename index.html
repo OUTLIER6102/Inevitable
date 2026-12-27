@@ -330,10 +330,10 @@
     .rocket.max-thrust .tri-flame { opacity: 1; }
     .rocket.max-thrust .flame { opacity: 0; }
     .rocket.max-thrust svg.rocket-art { overflow: visible; }
-    .tri-flame g { transform-box: fill-box; transform-origin: 50% 0; animation: triFlame .14s ease-in-out infinite alternate; }
+    .tri-flame g { transform-box: fill-box; transform-origin: 50% 0; animation: triFlame .23s linear infinite; }
     .tri-flame g:nth-child(2) { animation-delay: -.09s; }
     .tri-flame g:nth-child(3) { animation-delay: -.05s; }
-    @keyframes triFlame { from { transform: scale(.94, .9); } to { transform: scale(1.06, 1.1); } }
+    @keyframes triFlame { 0% { transform: scale(.96,.93); } 30% { transform: scale(1.06,1.05) skewX(1.5deg); } 55% { transform: scale(.93,1); } 80% { transform: scale(1.03,1.1) skewX(-1.5deg); } 100% { transform: scale(.98,.96); } }
 
     /* Transient kick layer for dramatic up/down motion */
     .rocket-kick {
@@ -1509,15 +1509,14 @@
             </g>
           </defs>
 
-          <g class="tri-flame" aria-hidden="true"><g><path d="M22 146 C-9 228 3 310 22 381 C41 310 53 228 22 146Z" fill="url(#flameOuter)"/><path d="M22 146 C2 205 10 264 22 315 C34 264 42 205 22 146Z" fill="url(#flameGrad)"/><path d="M22 146 C12 180 16 215 22 244 C28 215 32 180 22 146Z" fill="#fef9c3"/></g><g><path d="M60 146 C29 254 41 363 60 456 C79 363 91 254 60 146Z" fill="url(#flameOuter)"/><path d="M60 146 C40 224 48 302 60 369 C72 302 80 224 60 146Z" fill="url(#flameGrad)"/><path d="M60 146 C50 192 54 237 60 276 C66 237 70 192 60 146Z" fill="#fef9c3"/></g><g><path d="M98 146 C67 228 79 310 98 381 C117 310 129 228 98 146Z" fill="url(#flameOuter)"/><path d="M98 146 C78 205 86 264 98 315 C110 264 118 205 98 146Z" fill="url(#flameGrad)"/><path d="M98 146 C88 180 92 215 98 244 C104 215 108 180 98 146Z" fill="#fef9c3"/></g></g>
+          <linearGradient id="rfOuter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166" stop-opacity="0.95"/><stop offset="0.35" stop-color="#ff7a18" stop-opacity="0.85"/><stop offset="0.7" stop-color="#e8340c" stop-opacity="0.5"/><stop offset="1" stop-color="#7f1d1d" stop-opacity="0"/></linearGradient><linearGradient id="rfMid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.3" stop-color="#fff3a0" stop-opacity="0.95"/><stop offset="0.65" stop-color="#ffa62b" stop-opacity="0.7"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></linearGradient><linearGradient id="rfCore" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93c5fd" stop-opacity="1"/><stop offset="0.35" stop-color="#e0f2fe" stop-opacity="1"/><stop offset="0.7" stop-color="#ffffff" stop-opacity="0.8"/><stop offset="1" stop-color="#fff7ae" stop-opacity="0"/></linearGradient><radialGradient id="rfHalo"><stop offset="0" stop-color="#ffb347" stop-opacity=".75"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient>
+          <radialGradient id="sfGlow"><stop offset="0" stop-color="#ff9a3c" stop-opacity="0.7"/><stop offset=".55" stop-color="#ff3d0a" stop-opacity="0.39"/><stop offset="1" stop-color="#ff3d0a" stop-opacity="0"/></radialGradient><radialGradient id="sfHot"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset=".55" stop-color="#ffd34d" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient><radialGradient id="sfShock"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset=".55" stop-color="#a5d8ff" stop-opacity="0.55"/><stop offset="1" stop-color="#a5d8ff" stop-opacity="0"/></radialGradient>
+          <g class="tri-flame" aria-hidden="true"><g><ellipse cx="30" cy="215" rx="37.4" ry="118.3" fill="url(#sfGlow)" opacity="1"/><path d="M20.4 138 C5.6 169.9 15.1 263.3 30 365.9 C44.9 263.3 54.4 169.9 39.6 138Z" fill="url(#rfOuter)" opacity="0.45"/><path d="M22.4 138 C10.5 165.1 18.1 244.4 30 331.5 C41.9 244.4 49.5 165.1 37.6 138Z" fill="url(#rfOuter)" opacity="1"/><path d="M24.8 138 C16.7 156.7 21.9 211.3 30 271.3 C38.1 211.3 43.3 156.7 35.2 138Z" fill="url(#rfMid)" opacity="1"/><ellipse cx="30" cy="181" rx="13.6" ry="43.0" fill="url(#sfHot)" opacity="1"/><path d="M27.2 138 C23.0 148.2 25.7 178.2 30 211.10000000000002 C34.3 178.2 37.0 148.2 32.8 138Z" fill="url(#rfCore)" opacity="1"/><ellipse cx="30" cy="179" rx="5.8" ry="9.4" fill="url(#sfShock)" opacity="1"/><ellipse cx="30" cy="202" rx="4.6" ry="7.1" fill="url(#sfShock)" opacity="0.8"/><ellipse cx="30" cy="224" rx="3.4" ry="5.4" fill="url(#sfShock)" opacity="0.55"/></g><g><ellipse cx="60" cy="246" rx="48.4" ry="165.0" fill="url(#sfGlow)" opacity="1"/><path d="M47.6 138 C28.4 182.5 40.8 312.9 60 456.0 C79.2 312.9 91.6 182.5 72.4 138Z" fill="url(#rfOuter)" opacity="0.45"/><path d="M50.1 138 C34.7 175.8 44.6 286.5 60 408.0 C75.4 286.5 85.3 175.8 69.9 138Z" fill="url(#rfOuter)" opacity="1"/><path d="M53.3 138 C42.8 164.0 49.5 240.3 60 324.0 C70.5 240.3 77.2 164.0 66.7 138Z" fill="url(#rfMid)" opacity="1"/><ellipse cx="60" cy="198" rx="17.6" ry="60.0" fill="url(#sfHot)" opacity="1"/><path d="M56.4 138 C50.9 152.3 54.5 194.1 60 240.0 C65.5 194.1 69.1 152.3 63.6 138Z" fill="url(#rfCore)" opacity="1"/><ellipse cx="60" cy="195" rx="7.5" ry="12.1" fill="url(#sfShock)" opacity="1"/><ellipse cx="60" cy="228" rx="5.9" ry="9.2" fill="url(#sfShock)" opacity="0.8"/><ellipse cx="60" cy="258" rx="4.4" ry="7.0" fill="url(#sfShock)" opacity="0.55"/></g><g><ellipse cx="90" cy="215" rx="37.4" ry="118.3" fill="url(#sfGlow)" opacity="1"/><path d="M80.4 138 C65.6 169.9 75.1 263.3 90 365.9 C104.9 263.3 114.4 169.9 99.6 138Z" fill="url(#rfOuter)" opacity="0.45"/><path d="M82.3 138 C70.5 165.1 78.1 244.4 90 331.5 C101.9 244.4 109.5 165.1 97.7 138Z" fill="url(#rfOuter)" opacity="1"/><path d="M84.8 138 C76.7 156.7 81.9 211.3 90 271.3 C98.1 211.3 103.3 156.7 95.2 138Z" fill="url(#rfMid)" opacity="1"/><ellipse cx="90" cy="181" rx="13.6" ry="43.0" fill="url(#sfHot)" opacity="1"/><path d="M87.2 138 C83.0 148.2 85.7 178.2 90 211.10000000000002 C94.3 178.2 97.0 148.2 92.8 138Z" fill="url(#rfCore)" opacity="1"/><ellipse cx="90" cy="179" rx="5.8" ry="9.4" fill="url(#sfShock)" opacity="1"/><ellipse cx="90" cy="202" rx="4.6" ry="7.1" fill="url(#sfShock)" opacity="0.8"/><ellipse cx="90" cy="224" rx="3.4" ry="5.4" fill="url(#sfShock)" opacity="0.55"/></g></g>
           <g class="flame" aria-hidden="true">
-            <ellipse cx="60" cy="152" rx="18" ry="10" fill="#fb923c" opacity=".35" filter="url(#flameBlur)"/>
-            <path class="flame-outer" d="M60 144 C38 170 45 196 60 210 C75 196 82 170 60 144 Z" fill="url(#flameOuter)" filter="url(#flameBlur)"/>
-            <path class="flame-mid" d="M60 146 C45 166 49 191 60 205 C71 191 75 166 60 146 Z" fill="url(#flameGrad)"/>
-            <g class="flame-inner">
-              <path d="M60 154 C52 170 55 186 60 196 C65 186 68 170 60 154 Z" fill="#fff9d6"/>
-              <path d="M60 162 C56 174 57 184 60 190 C63 184 64 174 60 162 Z" fill="#ffffff" opacity=".9"/>
-            </g>
+            <ellipse cx="60" cy="160" rx="24" ry="18" fill="url(#rfHalo)"/>
+            <path class="flame-outer" d="M49.2 144 C37.5 159.4 51.0 175.5 51.9 187.4 C53.7 200.0 59.1 204.2 61.4 214.0 C61.8 201.4 71.7 194.4 69.9 182.5 C70.8 170.6 82.5 158.0 70.8 144Z" fill="url(#rfOuter)"/>
+            <path class="flame-mid" d="M52.8 144 C45.0 155.4 54.0 167.4 54.6 176.2 C55.8 185.6 59.4 188.7 61.0 196.0 C61.2 186.6 67.8 181.4 66.6 172.6 C67.2 163.8 75.0 154.4 67.2 144Z" fill="url(#rfMid)"/>
+            <g class="flame-inner"><path d="M56.4 145 C52.5 151.6 57.0 158.5 57.3 163.6 C57.9 169.0 59.7 170.8 60.5 175.0 C60.6 169.6 63.9 166.6 63.3 161.5 C63.6 156.4 67.5 151.0 63.6 145Z" fill="url(#rfCore)"/><ellipse cx="60" cy="155" rx="3.5" ry="5.6" fill="url(#sfShock)" opacity="1"/><ellipse cx="60" cy="165" rx="2.8" ry="4.5" fill="url(#sfShock)" opacity="0.8"/><ellipse cx="60" cy="174" rx="2" ry="3.2" fill="url(#sfShock)" opacity="0.55"/></g>
           </g>
 
           <!-- engine / nozzle -->
@@ -1581,7 +1580,7 @@
     <video class="corner-video" id="cornerVideo" autoplay loop muted playsinline webkit-playsinline preload="metadata" poster="./dogecoin.webp" aria-label="Looping Doge clip">
       <source src="./doge-miner.mp4" type="video/mp4">
     </video>
-    <div class="app-version">v1.2.4</div>
+    <div class="app-version">v1.2.6</div>
   </main>
 
   <script>
