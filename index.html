@@ -292,7 +292,45 @@
       transition: transform 2.4s cubic-bezier(.16, .88, .2, 1);
       will-change: transform;
       filter: drop-shadow(0 22px 34px rgba(0, 0, 0, .42));
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
     }
+    .rocket.dragging { transition: none !important; animation: none !important; cursor: grabbing; z-index: 10; }
+    .rocket.launch-seq, .rocket.return-seq, .rocket.fly-seq { z-index: 10; animation: none !important; }
+    .rocket.dragging .rocket-kick,
+    .rocket.launch-seq .rocket-kick,
+    .rocket.return-seq .rocket-kick,
+    .rocket.fly-seq .rocket-kick { animation: none !important; }
+    .rocket.launch-seq,
+    .rocket.return-seq,
+    .rocket.fly-seq { transition: none !important; }
+    .rocket-spin { width: 100%; height: 100%; transform-origin: 50% 58%; will-change: transform; }
+    .pull-hint {
+      position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%);
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(9,14,40,.76); border: 1px solid rgba(255,255,255,.14);
+      font-size: 10px; font-weight: 800; color: #fde68a; white-space: nowrap;
+      opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+      box-shadow: 0 6px 16px rgba(0,0,0,.25);
+    }
+    .rocket.dragging .pull-hint, .rocket.pull-ready .pull-hint, .rocket:hover .pull-hint { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+    @media (hover: none) { .rocket:hover .pull-hint { opacity: 0; transform: translateX(-50%); } .rocket.dragging .pull-hint, .rocket.pull-ready .pull-hint { opacity: 1; transform: translateX(-50%) translateY(-4px); } }
+
+    .rocket .pull-hint.pull-hint { opacity: 1; transform: translateX(-50%); }
+    .rocket.launch-seq .pull-hint,
+    .rocket.return-seq .pull-hint,
+    .rocket.fly-seq .pull-hint { opacity: 0 !important; transition: none; }
+
+    .tri-flame { opacity: 0; transition: opacity .25s ease; }
+    .rocket.max-thrust .tri-flame { opacity: 1; }
+    .rocket.max-thrust .flame { opacity: 0; }
+    .rocket.max-thrust svg.rocket-art { overflow: visible; }
+    .tri-flame g { transform-box: fill-box; transform-origin: 50% 0; animation: triFlame .14s ease-in-out infinite alternate; }
+    .tri-flame g:nth-child(2) { animation-delay: -.09s; }
+    .tri-flame g:nth-child(3) { animation-delay: -.05s; }
+    @keyframes triFlame { from { transform: scale(.94, .9); } to { transform: scale(1.06, 1.1); } }
 
     /* Transient kick layer for dramatic up/down motion */
     .rocket-kick {
@@ -442,9 +480,34 @@
     .dip .dogecoin-img { filter: saturate(.65) brightness(.86); }
 
     .flame {
-      transform: scaleY(var(--flame-scale));
+      transform: scaleY(var(--flame-scale)) scaleX(var(--flame-width, 1));
       transform-origin: 60px 148px;
-      transition: transform .5s ease;
+      transition: transform .12s linear;
+    }
+    .rocket.powering .flame,
+    .rocket.dragging .flame,
+    .rocket.launch-seq .flame,
+    .rocket.return-seq .flame,
+    .rocket.fly-seq .flame { transition: none; }
+    .rocket.powering .flame-inner { animation-duration: .05s; }
+    .rocket.powering .flame-mid { animation-duration: .08s; }
+    .rocket.powering .flame-outer { animation-duration: .1s; }
+    .rocket.powering .engine-aura {
+      width: 96px;
+      height: 96px;
+      filter: blur(14px);
+      opacity: 1;
+      animation-duration: .12s;
+      background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(254,240,138,.95) 18%, rgba(251,146,60,.72) 42%, rgba(239,68,68,.2) 68%, transparent 74%);
+    }
+    .rocket.powering .trail {
+      width: 42px;
+      opacity: 1;
+      filter: blur(10px);
+      background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(253,224,71,.88) 10%, rgba(251,146,60,.62) 28%, rgba(249,115,22,.28) 52%, transparent 100%);
+    }
+    .rocket.powering .rocket-art {
+      filter: drop-shadow(0 18px 24px rgba(0,0,0,.42)) drop-shadow(0 0 36px rgba(253,224,71,.45)) drop-shadow(0 0 88px rgba(251,146,60,.35));
     }
 
     .flame-inner {
@@ -490,9 +553,14 @@
       background: linear-gradient(180deg, rgba(255, 251, 235, .98) 0%, rgba(253, 224, 71, .72) 10%, rgba(251, 146, 60, .42) 28%, rgba(249, 115, 22, .18) 48%, transparent 100%);
       filter: blur(7px);
       opacity: .95;
-      transition: transform .45s ease, opacity .4s ease, background .35s ease, width .35s ease;
+      transition: transform .12s linear, opacity .2s ease, background .2s ease, width .2s ease;
       z-index: -1;
     }
+    .rocket.powering .trail,
+    .rocket.dragging .trail,
+    .rocket.launch-seq .trail,
+    .rocket.return-seq .trail,
+    .rocket.fly-seq .trail { transition: none !important; }
 
     .trail::before {
       content: "";
@@ -1244,7 +1312,8 @@
       .dip .burst i, .boost .speed-lines i, .dip .speed-lines i,
       .scene.boosting .flash, .scene.dipping .flash, .scene.boosting .moon,
       .scene.dipping .moon, .scene.dipping .stars, .dip .flame,
-      .dip .shockwave, .dip .debris i, .dip .rocket-art { animation-duration: .01ms !important; }
+      .dip .shockwave, .dip .debris i, .dip .rocket-art,
+      .rocket-spin.spinning { animation-duration: .01ms !important; }
     }
   </style>
 </head>
@@ -1313,7 +1382,9 @@
     <div class="earth" aria-hidden="true"></div>
 
     <div class="rocket" id="rocket">
+      <div class="pull-hint" id="pullHint">Drag to refresh</div>
       <div class="rocket-kick" id="rocketKick">
+       <div class="rocket-spin" id="rocketSpin">
         <div class="rocket-glow" aria-hidden="true"></div>
         <div class="engine-aura" aria-hidden="true"></div>
         <div class="speed-lines" id="speedLines" aria-hidden="true"></div>
@@ -1418,6 +1489,7 @@
             </g>
           </defs>
 
+          <g class="tri-flame" aria-hidden="true"><g><path d="M22 146 C-9 228 3 310 22 381 C41 310 53 228 22 146Z" fill="url(#flameOuter)"/><path d="M22 146 C2 205 10 264 22 315 C34 264 42 205 22 146Z" fill="url(#flameGrad)"/><path d="M22 146 C12 180 16 215 22 244 C28 215 32 180 22 146Z" fill="#fef9c3"/></g><g><path d="M60 146 C29 254 41 363 60 456 C79 363 91 254 60 146Z" fill="url(#flameOuter)"/><path d="M60 146 C40 224 48 302 60 369 C72 302 80 224 60 146Z" fill="url(#flameGrad)"/><path d="M60 146 C50 192 54 237 60 276 C66 237 70 192 60 146Z" fill="#fef9c3"/></g><g><path d="M98 146 C67 228 79 310 98 381 C117 310 129 228 98 146Z" fill="url(#flameOuter)"/><path d="M98 146 C78 205 86 264 98 315 C110 264 118 205 98 146Z" fill="url(#flameGrad)"/><path d="M98 146 C88 180 92 215 98 244 C104 215 108 180 98 146Z" fill="#fef9c3"/></g></g>
           <g class="flame" aria-hidden="true">
             <ellipse cx="60" cy="152" rx="18" ry="10" fill="#fb923c" opacity=".35" filter="url(#flameBlur)"/>
             <path class="flame-outer" d="M60 144 C38 170 45 196 60 210 C75 196 82 170 60 144 Z" fill="url(#flameOuter)" filter="url(#flameBlur)"/>
@@ -1477,6 +1549,7 @@
           <text x="60" y="129" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#854d0e">Ð</text>
         </svg>
         <img class="dogecoin-img" id="dogecoinImg" alt="" src="./dogecoin.webp">
+       </div>
       </div>
     </div>
 
@@ -1816,7 +1889,8 @@
         });
       }
 
-      function render() {
+      function render(force) {
+        if (!force && pullState && (pullState.animating || pullState.dragging)) { return; }
         var sceneRect = scene.getBoundingClientRect();
         var moonRect = moon.getBoundingClientRect();
         var rocketH = rocket.offsetHeight || 200;
@@ -1853,8 +1927,8 @@
           tilt = clamp(angle + 90, -24, 16);
         }
 
-        var x = pt.x - startX;
-        var y = (pt.y - rocketH / 2) - startTop;
+        var x = pt.x - rocket.offsetLeft;
+        var y = (pt.y - rocketH / 2) - rocket.offsetTop;
 
         routeFill.style.strokeDashoffset = (routeLength * (1 - ratio)).toFixed(1);
         scene.style.setProperty('--rocket-y', y.toFixed(1) + 'px');
@@ -1870,12 +1944,15 @@
       function setDirection(kind) {
         if (kind === 'up') {
           scene.style.setProperty('--flame-scale', '1.95');
+          scene.style.setProperty('--flame-width', '1.15');
           scene.style.setProperty('--trail-scale', '2.1');
         } else if (kind === 'down') {
           scene.style.setProperty('--flame-scale', '0.28');
+          scene.style.setProperty('--flame-width', '0.9');
           scene.style.setProperty('--trail-scale', '0.22');
         } else {
           scene.style.setProperty('--flame-scale', '1.05');
+          scene.style.setProperty('--flame-width', '1');
           scene.style.setProperty('--trail-scale', '1');
         }
 
@@ -1939,27 +2016,41 @@
 
         if (isFinite(pct) && Math.abs(pct) >= 0.01) {
           kind = pct > 0 ? 'up' : 'down';
-          triggerEffect(kind, pct);
         }
 
-        setDirection(kind);
+        lastAppliedDelta = previousPrice === null ? 0 : (price - previousPrice);
+        lastAppliedDeltaPct = isFinite(pct) ? pct : 0;
+        lastAppliedKind = kind;
+
         if (!isFinite(pct)) {
           elDelta.textContent = 'Δ —';
         } else {
           elDelta.textContent = 'Δ ' + (pct >= 0 ? '+' : '') + pct.toFixed(3) + '%';
         }
 
+        previousPrice = price;
+
+        // During pull-refresh sequence we update numbers only; motion/effects are choreographed.
+        if (pullState && pullState.animating) {
+          return;
+        }
+
+        if (kind === 'up' || kind === 'down') {
+          triggerEffect(kind, pct);
+        }
+
+        setDirection(kind);
+
         if (kind === 'up') {
           elStatus.textContent = 'Price up — to the moon! 🚀';
         } else if (kind === 'down') {
           elStatus.textContent = 'Price down — rocket is dipping 📉';
-        } else if (previousPrice === null) {
+        } else if (!isFinite(pct)) {
           elStatus.textContent = 'Tracking the $1.00 target — waiting for the next price check…';
         } else {
           elStatus.textContent = 'Price holding — steady orbit 🛰️';
         }
 
-        previousPrice = price;
         render();
       }
 
@@ -1984,12 +2075,8 @@
         btcPreviousPrice = price;
       }
 
-      function tick() {
-        if (busy) { return; }
-        busy = true;
+      function fetchPrices() {
         scheduleNext();
-        btnRefresh.disabled = true;
-
         // Show a loading state on both prices until their requests settle.
         setMode('loading', 'Fetching live prices…');
         elStatus.textContent = 'Fetching live prices…';
@@ -2001,7 +2088,7 @@
         elPrice.parentNode.classList.add('loading');
         elBtcPrice.parentNode.classList.add('loading');
 
-        Promise.allSettled([getLivePrice(), getBtcPrice()]).then(function (results) {
+        return Promise.allSettled([getLivePrice(), getBtcPrice()]).then(function (results) {
           var doge = results[0];
           var btc = results[1];
 
@@ -2028,8 +2115,18 @@
         }).finally(function () {
           elPrice.parentNode.classList.remove('loading');
           elBtcPrice.parentNode.classList.remove('loading');
-          busy = false;
-          btnRefresh.disabled = false;
+        });
+      }
+
+      function tick() {
+        if (busy || pullState.animating) return Promise.resolve();
+        busy = true;
+        btnRefresh.disabled = true;
+        return fetchPrices().finally(function () {
+          if (!pullState.animating) {
+            busy = false;
+            btnRefresh.disabled = false;
+          }
         });
       }
 
@@ -2099,6 +2196,513 @@
       })();
 
       dogecoinImg.addEventListener('error', function () { this.style.display = 'none'; });
+
+      var rocketSpin = document.getElementById('rocketSpin');
+      var pullHint = document.getElementById('pullHint');
+      var pullState = { active:false, dragging:false, pointerId:null, startY:0, pull:0, animating:false };
+      var lastAppliedDelta = 0;
+      var lastAppliedDeltaPct = 0;
+      var lastAppliedKind = 'hold';
+
+      function getRocketGeom() {
+        var sceneRect = scene.getBoundingClientRect();
+        var moonRect = moon.getBoundingClientRect();
+        var rocketH = rocket.offsetHeight || 200;
+        var rocketW = rocket.offsetWidth || 120;
+        var startX = sceneRect.width * 0.07;
+        var endX = moonRect.width ? moonRect.left - sceneRect.left + moonRect.width / 2 : startX + Math.min(sceneRect.width * 0.2, 220);
+        var startTop = sceneRect.height * 0.98 - rocketH;
+        var endTop = moonRect.height ? moonRect.top - sceneRect.top + moonRect.height * 0.55 : sceneRect.height * 0.2;
+        var startCenterY = startTop + rocketH / 2;
+        var endCenterY = endTop + rocketH * 0.35;
+        return { sceneRect: sceneRect, rocketH: rocketH, rocketW: rocketW, startX: startX, endX: endX, startTop: startTop, endTop: endTop, startCenterY: startCenterY, endCenterY: endCenterY };
+      }
+
+      function pointForRatio(ratio) {
+        var g = getRocketGeom();
+        var pt = routeLength
+          ? routeFill.getPointAtLength(routeLength * clamp(ratio, 0, 1))
+          : { x: g.startX + (g.endX - g.startX) * ratio, y: g.startCenterY + (g.endCenterY - g.startCenterY) * ratio };
+        var tilt = -8;
+        if (routeLength) {
+          var delta = Math.max(10, routeLength * 0.015);
+          var p1 = routeFill.getPointAtLength(Math.max(0, routeLength * ratio - delta));
+          var p2 = routeFill.getPointAtLength(Math.min(routeLength, routeLength * ratio + delta));
+          var angle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
+          tilt = clamp(angle + 90, -24, 16);
+        }
+        return { x: pt.x - rocket.offsetLeft, y: (pt.y - g.rocketH / 2) - rocket.offsetTop, tilt: tilt, g: g };
+      }
+
+      function getRocketBase() {
+        var ratio = routeWindowStart + clamp(routeProgress, 0, 1) * (routeWindowEnd - routeWindowStart);
+        return pointForRatio(ratio);
+      }
+
+      function getRouteStartPoint() {
+        // visual start of the full route (earth/start)
+        return pointForRatio(0);
+      }
+
+      function routeTangentAt(ratio, delta) {
+        var d = delta || 0.015;
+        var p1 = pointForRatio(clamp(ratio - d, 0, 1));
+        var p2 = pointForRatio(clamp(ratio + d, 0, 1));
+        var dx = p2.x - p1.x;
+        var dy = p2.y - p1.y;
+        var len = Math.sqrt(dx * dx + dy * dy) || 1;
+        return { x: dx / len, y: dy / len, p: pointForRatio(clamp(ratio, 0, 1)) };
+      }
+
+      var lastRocketTransform = null;
+      function setRocketTransform(x, y, tilt, extraScale) {
+        var sc = (extraScale == null ? 1 : extraScale);
+        if (!isFinite(x) || !isFinite(y) || !isFinite(tilt) || !isFinite(sc)) {
+          var fb = getCurrentRocketTransform();
+          if (!isFinite(x)) x = fb.x;
+          if (!isFinite(y)) y = fb.y;
+          if (!isFinite(tilt)) tilt = fb.tilt;
+          if (!isFinite(sc)) sc = fb.scale || 1;
+        }
+        lastRocketTransform = { x: x, y: y, tilt: tilt, scale: sc };
+        rocket.style.transform = 'translate3d(calc(-50% + ' + x.toFixed(1) + 'px), ' + y.toFixed(1) + 'px, 0) rotate(' + tilt.toFixed(2) + 'deg) scale(' + Number(sc).toFixed(3) + ')';
+      }
+
+      function clearRocketInlineMotion() {
+        rocket.style.transform = '';
+        rocket.classList.remove('dragging','launch-seq','return-seq','fly-seq','pull-ready');
+      }
+
+      function waitTransition(el, fallbackMs) {
+        return new Promise(function (resolve) {
+          var done = false;
+          function finish() {
+            if (done) return;
+            done = true;
+            el.removeEventListener('transitionend', onEnd);
+            resolve();
+          }
+          function onEnd(e) { if (e.target === el && e.propertyName === 'transform') finish(); }
+          el.addEventListener('transitionend', onEnd);
+          setTimeout(finish, fallbackMs || 1200);
+        });
+      }
+
+      function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+      function normalizeAngleDeg(a) {
+        while (a > 180) a -= 360;
+        while (a < -180) a += 360;
+        return a;
+      }
+      function lerpAngleDeg(from, to, amount) {
+        return from + normalizeAngleDeg(to - from) * amount;
+      }
+
+      function bez(a, b, c, d) {
+        return function (t) {
+          var u = 1 - t;
+          return { x: u*u*u*a.x + 3*u*u*t*b.x + 3*u*t*t*c.x + t*t*t*d.x,
+                   y: u*u*u*a.y + 3*u*u*t*b.y + 3*u*t*t*c.y + t*t*t*d.y };
+        };
+      }
+
+      // Flies several joined curves as ONE motion: one clock, one speed curve,
+      // so there is no pause at the joints. The nose follows the path.
+      function flyPath(curves, duration, opts) {
+        var pts = [], len = [0];
+        curves.forEach(function (curve, k) {
+          for (var i = k ? 1 : 0; i <= 200; i++) pts.push(curve(i / 200));
+        });
+        for (var i = 1; i < pts.length; i++) {
+          len.push(len[i-1] + Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y));
+        }
+        // speed: smooth ramp up, cruise, then smooth braking to zero
+        function smooth(v) { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }
+        var dist = [0];
+        for (var n = 1; n <= 400; n++) {
+          var t = (n - 0.5) / 400;
+          var v0 = opts.v0 || 0;
+          dist.push(dist[n-1] + (v0 + (1 - v0) * smooth(t / opts.accel)) * (1 - smooth((t - 1 + opts.brake) / opts.brake)));
+        }
+        function pointAt(d) {
+          var lo = 1, hi = len.length - 1;
+          while (lo < hi) { var m = (lo + hi) >> 1; if (len[m] < d) lo = m + 1; else hi = m; }
+          var f = clamp((d - len[lo-1]) / (len[lo] - len[lo-1] || 1), 0, 1);
+          return { x: pts[lo-1].x + (pts[lo].x - pts[lo-1].x) * f,
+                   y: pts[lo-1].y + (pts[lo].y - pts[lo-1].y) * f };
+        }
+        return new Promise(function (resolve) {
+          var t0 = performance.now();
+          function frame(now) {
+            var t = clamp((now - t0) / duration, 0, 1);
+            var k = Math.min(399, Math.floor(t * 400));
+            var e = (dist[k] + (dist[k+1] - dist[k]) * (t * 400 - k)) / dist[400];
+            var total = len[len.length - 1], d = e * total;
+            var pos = pointAt(d);
+            var a = pointAt(Math.max(0, d - 3)), b = pointAt(Math.min(total, d + 3));
+            var tilt = normalizeAngleDeg(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + 90);
+            if (opts.endTilt != null) tilt = lerpAngleDeg(tilt, opts.endTilt, smooth((e - 0.9) / 0.1));
+            setRocketTransform(pos.x, pos.y, tilt, 1);
+            var power = opts.powerFrom + (opts.powerTo - opts.powerFrom) * e;
+            scene.style.setProperty('--flame-scale', (0.9 + power * 2.4).toFixed(2));
+            scene.style.setProperty('--flame-width', (0.95 + power * 0.65).toFixed(2));
+            scene.style.setProperty('--trail-scale', (0.8 + power * 2.8).toFixed(2));
+            if (t < 1) requestAnimationFrame(frame); else resolve();
+          }
+          requestAnimationFrame(frame);
+        });
+      }
+
+      function getCurrentRocketTransform() {
+        var m = (rocket.style.transform || '').match(/translate3d\(calc\(-50% \+ ([\-0-9.]+)px\),\s*([\-0-9.]+)px, 0\) rotate\(([\-0-9.]+)deg\)(?: scale\(([\-0-9.]+)\))?/);
+        if (m) {
+          return {
+            x: parseFloat(m[1]) || 0,
+            y: parseFloat(m[2]) || 0,
+            tilt: parseFloat(m[3]) || 0,
+            scale: m[4] ? (parseFloat(m[4]) || 1) : 1
+          };
+        }
+        if (lastRocketTransform && isFinite(lastRocketTransform.x)) {
+          return { x: lastRocketTransform.x, y: lastRocketTransform.y, tilt: lastRocketTransform.tilt, scale: lastRocketTransform.scale || 1 };
+        }
+        var b = getRocketBase();
+        return { x: b.x || 0, y: b.y || 0, tilt: b.tilt || 0, scale: 1 };
+      }
+
+      function animatePowerHold(duration, startPower) {
+        return new Promise(function (resolve) {
+          var t0 = performance.now();
+          var basePower = startPower == null ? 2.8 : startPower;
+          var basePos = getCurrentRocketTransform();
+          function frame(now) {
+            var t = clamp((now - t0) / duration, 0, 1);
+            // Exaggerated "max horsepower" ramp + violent pulsing while refreshing at top
+            var ramp = basePower + (4.8 - basePower) * Math.min(1, t * 1.8);
+            var pulse = 1 + Math.sin(t * Math.PI * 10) * 0.18;
+            var jitterY = Math.sin(t * Math.PI * 22) * 3.2;
+            scene.style.setProperty('--flame-scale', (ramp * pulse).toFixed(2));
+            scene.style.setProperty('--trail-scale', ((ramp + 0.8) * pulse).toFixed(2));
+            // "crazy horsepower" vibration while holding at top (no spin)
+            setRocketTransform(basePos.x, basePos.y + jitterY, 0, basePos.scale);
+            if (t < 1) requestAnimationFrame(frame);
+            else {
+              setRocketTransform(basePos.x, basePos.y, basePos.tilt, basePos.scale);
+              resolve();
+            }
+          }
+          requestAnimationFrame(frame);
+        });
+      }
+
+      async function runRefreshSequence() {
+        if (pullState.animating) return;
+
+        pullState.animating = true;
+        busy = true;
+        btnRefresh.disabled = true;
+
+        rocket.classList.remove('pull-ready');
+        clearTimeout(effectTimer);
+        scene.classList.remove('boosting', 'dipping');
+        kick.classList.remove('boost', 'dip');
+
+        var finalPos = null;
+        var seqOk = false;
+
+        try {
+          render(true);
+
+          var g = getRocketGeom();
+          var pulledPos = getCurrentRocketTransform();
+          var originPos = getRouteStartPoint(); // real route start
+          finalPos = getRocketBase(); // fallback
+
+          // Sanity fallbacks (prevents NaN/undefined from breaking the animation)
+          if (!originPos || !isFinite(originPos.x) || !isFinite(originPos.y)) {
+            originPos = { x: 0, y: 0, tilt: -8, scale: 1 };
+          }
+          if (!pulledPos || !isFinite(pulledPos.x) || !isFinite(pulledPos.y)) {
+            pulledPos = { x: originPos.x, y: originPos.y, tilt: originPos.tilt, scale: 1 };
+          }
+
+          // Everything is measured from the rocket's real CSS anchor, so it also holds on phones.
+          if (!rocket.style.transform) pulledPos = getRocketBase();
+          var W = g.sceneRect.width, H = g.sceneRect.height;
+          var centerX = W * 0.5 - rocket.offsetLeft;
+          var top = { x: centerX, y: Math.max(8, H * 0.02) - rocket.offsetTop };
+          rocket.classList.remove('return-seq', 'fly-seq', 'dragging');
+          rocket.classList.add('launch-seq', 'powering');
+          pullHint.textContent = 'Launch!';
+          pullHint.style.opacity = '1';
+          setMode('loading', 'Refreshing…');
+          elStatus.style.display = '';
+          elStatus.textContent = 'Launching to refresh live prices…';
+          setRocketTransform(pulledPos.x, pulledPos.y, pulledPos.tilt, 1);
+
+          // 1a. Released: spring back to where the pull began, turning to the climb heading (0.45s)
+          function onRoute(d) {
+            var q = routeFill.getPointAtLength(clamp(d, 0, routeLength));
+            return { x: q.x - rocket.offsetLeft, y: q.y - g.rocketH / 2 - rocket.offsetTop };
+          }
+          var launchPos = getRocketBase();
+          var turn = W * 0.12;
+          var from0 = routeLength * (routeWindowStart + clamp(routeProgress, 0, 1) * (routeWindowEnd - routeWindowStart));
+          var offX = launchPos.x - onRoute(from0).x, offY = launchPos.y - onRoute(from0).y;
+          // always climb a visible stretch of the curve, even if already near the centre
+          var leave = Math.min(routeLength, from0 + routeLength * 0.1);
+          while (leave < routeLength && onRoute(leave).x + offX < centerX - turn) leave += 4;
+          function firstLeg(t) {
+            var r = onRoute(from0 + (leave - from0) * t);
+            return { x: r.x + offX, y: r.y + offY };
+          }
+          var r0 = firstLeg(0), r1 = firstLeg(0.02);
+          var direct = launchPos.x > centerX - turn;
+          var climbTilt = direct ? 0 : Math.atan2(r1.y - r0.y, r1.x - r0.x) * 180 / Math.PI + 90;
+          var held = (rocketSpin.style.transform.match(/[0-9.]+/g) || [1, 1]).map(Number);
+          await new Promise(function (resolve) {
+            var t0 = performance.now();
+            (function frame() {
+              var t = clamp((performance.now() - t0) / 450, 0, 1), e = t * t * (2 - t);
+              setRocketTransform(pulledPos.x + (launchPos.x - pulledPos.x) * e,
+                pulledPos.y + (launchPos.y - pulledPos.y) * e,
+                lerpAngleDeg(pulledPos.tilt, climbTilt, e), 1);
+              rocketSpin.style.transform = 'scaleX(' + (held[0] + (1 - held[0]) * e) + ') scaleY(' + (held[1] + (1 - held[1]) * e) + ')';
+              if (t < 1) requestAnimationFrame(frame); else resolve();
+            })();
+          });
+
+          // 1b. Climb along the route, then bend into the centre and go straight up (1.15s)
+          var q = firstLeg(1), back = firstLeg(0.98);
+          var span = Math.hypot(q.x - back.x, q.y - back.y) || 1;
+          var tx = (q.x - back.x) / span, ty = (q.y - back.y) / span;
+          var m = Math.max(20, Math.min(turn * 0.9 / Math.max(0.3, tx), (q.y - top.y) * 0.5));
+          var upright = { x: centerX, y: Math.max(top.y, q.y + ty * m - m) };
+
+          var h = (launchPos.y - top.y) * 0.45;
+          var legs = direct
+            ? [bez(launchPos, { x: launchPos.x, y: launchPos.y - h }, { x: centerX, y: top.y + h }, top)]
+            : [
+            firstLeg,
+            bez(q, { x: q.x + tx * m, y: q.y + ty * m }, { x: centerX, y: upright.y + m * 0.7 }, upright),
+            bez(upright, { x: centerX, y: upright.y + (top.y - upright.y) / 3 },
+              { x: centerX, y: upright.y + (top.y - upright.y) * 2 / 3 }, top)];
+          await flyPath(legs, direct ? 650 : 1150, { v0: 0.3, accel: 0.45, brake: 0.14, powerFrom: direct ? 3.6 : 2.8, powerTo: 2.0 });
+
+          // 2. Hover nose-up at full power while prices refresh (1.2s)
+          pullHint.textContent = 'MAX POWER... refreshing';
+          var fetchPromise = (typeof fetchPrices === 'function')
+            ? fetchPrices().catch(function (e) { console.warn('Refresh failed:', e); return null; })
+            : Promise.resolve(null);
+          rocket.classList.add('max-thrust');
+          await animatePowerHold(1200, 2.0);
+          try { await fetchPromise; } catch (eFetch) { console.warn('Refresh await failed:', eFetch); }
+
+          render(true); // rebuild the route with the new price before aiming
+          var target = null;
+          try { target = getRocketBase(); } catch (eTarget) { target = null; }
+          if (!target || !isFinite(target.x) || !isFinite(target.y)) target = originPos;
+          finalPos = target;
+
+          var goingUp = lastAppliedKind === 'up' || lastAppliedDelta > 0.00001;
+          var goingDown = lastAppliedKind === 'down' || lastAppliedDelta < -0.00001;
+          pullHint.textContent = goingUp ? 'To the moon...' : (goingDown ? 'Dipping...' : 'Flying to live price...');
+          rocket.classList.remove('launch-seq', 'max-thrust');
+          rocket.classList.add('return-seq', 'powering');
+
+          // 3. One continuous return: up, left, down, through the start heading right, land (2.7s)
+          var from = getCurrentRocketTransform();
+          var start = onRoute(0); // from the route as rebuilt after the refresh
+          var inertia = { x: from.x, y: from.y - H * 0.08 };
+          var endLen = routeLength * (routeWindowStart + clamp(routeProgress, 0, 1) * (routeWindowEnd - routeWindowStart));
+          function landing(t) { return onRoute(endLen * t); }
+          // the arc arrives along the route's own direction, so the joint is seamless
+          var s0 = onRoute(0), s1 = onRoute(8);
+          var sl = Math.hypot(s1.x - s0.x, s1.y - s0.y) || 1;
+          var ux = (s1.x - s0.x) / sl, uy = (s1.y - s0.y) / sl;
+          var reach = Math.min(W * 0.32, 60 / Math.max(0.05, -uy)), sweep, minX, i;
+          // widest left arc that still keeps the rocket on screen
+          do {
+            sweep = bez(from, inertia, { x: start.x - ux * reach, y: start.y - uy * reach }, start);
+            for (minX = Infinity, i = 0; i <= 40; i++) minX = Math.min(minX, sweep(i / 40).x + rocket.offsetLeft);
+            reach *= 0.9;
+          } while (minX < g.rocketW * 0.3 && reach > 30);
+
+          await flyPath([sweep, landing], 2700,
+            { accel: 0.22, brake: 0.38, powerFrom: 2.0, powerTo: goingDown ? 0.25 : 1.1, endTilt: target.tilt });
+
+          // Finish exactly at latest route position.
+          setRocketTransform(target.x, target.y, target.tilt, 1);
+          finalPos = { x: target.x, y: target.y, tilt: target.tilt, scale: 1 };
+          seqOk = true;
+
+          if (goingUp) {
+            setDirection('up');
+            triggerEffect('up');
+            elStatus.textContent = 'Price up — to the moon! 🚀';
+          } else if (goingDown) {
+            setDirection('down');
+            triggerEffect('down', Math.abs(lastAppliedDeltaPct));
+            elStatus.textContent = 'Price down — rocket is dipping 📉';
+          } else {
+            setDirection('hold');
+            elStatus.textContent = previousPrice === null
+              ? 'Tracking the $1.00 target — waiting for the next price check…'
+              : 'Price holding — steady orbit 🛰️';
+          }
+
+          pullHint.style.opacity = '';
+          pullHint.textContent = 'Drag to refresh';
+
+        } catch (err) {
+          console.error('Rocket animation error:', err);
+          // On error, keep rocket where it currently is (no flash jump) if possible.
+          try {
+            var cur = getCurrentRocketTransform();
+            if (cur && isFinite(cur.x)) {
+              finalPos = { x: cur.x, y: cur.y, tilt: cur.tilt || 0, scale: 1 };
+            }
+          } catch (e2) {}
+        } finally {
+          // First sync CSS vars to the intended end position (without moving inline-animated rocket).
+          try {
+            render(true);
+            if (finalPos && isFinite(finalPos.x)) {
+              scene.style.setProperty('--rocket-x', finalPos.x.toFixed(1) + 'px');
+              scene.style.setProperty('--rocket-y', finalPos.y.toFixed(1) + 'px');
+              scene.style.setProperty('--rocket-tilt', (finalPos.tilt || 0).toFixed(2) + 'deg');
+            }
+          } catch (e3) {}
+
+          // Remove inline transform while seq classes still suppress transitions.
+          rocket.style.transform = '';
+          rocketSpin.style.transform = '';
+          scene.style.setProperty('--flame-scale', '1.05');
+          scene.style.setProperty('--flame-width', '1');
+          scene.style.setProperty('--trail-scale', '1');
+
+          // Release animation state/classes.
+          rocket.classList.remove('fly-seq', 'launch-seq', 'return-seq', 'dragging', 'pull-ready', 'powering', 'max-thrust');
+          pullHint.style.opacity = '';
+          pullHint.textContent = 'Drag to refresh';
+          pullState.animating = false;
+          busy = false;
+          btnRefresh.disabled = false;
+
+          try { render(true); } catch (e4) {}
+        }
+      }
+
+
+      rocket.addEventListener('pointerdown', function (e) {
+        if (pullState.animating) return;
+        if (e.button !== undefined && e.button !== 0) return;
+        pullState.active = true;
+        pullState.dragging = false;
+        pullState.pointerId = e.pointerId;
+        pullState.startY = e.clientY;
+        pullState.startX = e.clientX;
+        pullState.pull = 0;
+        pullState.base = getRocketBase(); // lock base for a stable pull
+        rocket.classList.add('pull-ready');
+        pullHint.style.opacity = '1';
+        pullHint.textContent = 'Drag to refresh';
+        try { rocket.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      });
+
+      rocket.addEventListener('pointermove', function (e) {
+        if (!pullState.active || pullState.pointerId !== e.pointerId || pullState.animating) return;
+        var dy = e.clientY - pullState.startY;
+        var dx = e.clientX - (pullState.startX || 0);
+        if (dy > 2) {
+          pullState.dragging = true;
+          rocket.classList.add('dragging');
+          rocket.classList.remove('pull-ready');
+          var base = pullState.base || getRocketBase();
+          var m = getPullMetrics();
+          var pull = Math.min(m.maxPull, dy);
+          pullState.pull = pull;
+          var wobble = clamp(dx * 0.06, -18, 18);
+          var stretch = 1 + Math.min(pull, m.maxPull) * 0.00055;
+          var squash = 1 - Math.min(pull, m.maxPull) * 0.00032;
+          // Move the whole rocket with the pull (direct finger feel).
+          setRocketTransform(base.x + wobble * 0.25, base.y + pull, base.tilt + wobble * 0.18, 1);
+          rocketSpin.style.transform = 'scaleX(' + squash.toFixed(3) + ') scaleY(' + stretch.toFixed(3) + ')';
+          // Pull-down tension effect: flame shrinks a bit while stretching.
+          var tension = clamp(pull / m.maxPull, 0, 1);
+          scene.style.setProperty('--flame-scale', (0.45 - tension * 0.2).toFixed(2));
+          scene.style.setProperty('--flame-width', (0.9 - tension * 0.25).toFixed(2));
+          scene.style.setProperty('--trail-scale', (0.25 - tension * 0.14).toFixed(2));
+          pullHint.textContent = pull > m.threshold ? 'Release to launch!' : '↓ Pull down more...';
+          pullHint.style.opacity = '1';
+          e.preventDefault();
+        }
+      });
+
+      function getPullMetrics() {
+        // Small pull distance (easy trigger)
+        var maxPull = Math.max(120, Math.min(window.innerHeight * 0.20, 180));
+        var threshold = Math.max(40, Math.min(60, maxPull * 0.35));
+        return { maxPull: maxPull, threshold: threshold };
+      }
+
+      function endPull(e) {
+        if (!pullState.active) return;
+        if (e && pullState.pointerId != null && e.pointerId != null && pullState.pointerId !== e.pointerId) return;
+        var m = getPullMetrics();
+        // Fallback: use final pointer position if move events were sparse.
+        if (e && typeof e.clientY === 'number' && pullState.startY != null) {
+          var dy = e.clientY - pullState.startY;
+          if (dy > pullState.pull) pullState.pull = Math.min(m.maxPull, dy);
+          if (dy > 2) pullState.dragging = true;
+        }
+        var shouldLaunch = pullState.dragging && pullState.pull >= m.threshold;
+        pullState.active = false;
+        pullState.dragging = false;
+        rocket.classList.remove('dragging');
+        if (!shouldLaunch) {
+          rocketSpin.style.transform = '';
+          pullState.pull = 0;
+          pullHint.style.opacity = '';
+          pullHint.textContent = 'Drag to refresh';
+          rocket.classList.remove('pull-ready');
+          clearRocketInlineMotion();
+          scene.style.setProperty('--flame-scale', '1.05');
+          scene.style.setProperty('--flame-width', '1');
+          scene.style.setProperty('--trail-scale', '1');
+          render(true);
+          return;
+        }
+        // Launch: reset pull stretch visuals, then run the full sequence.
+        pullState.pull = 0;
+        scene.style.setProperty('--flame-scale', '1.1');
+        scene.style.setProperty('--flame-width', '1');
+        scene.style.setProperty('--trail-scale', '1.1');
+        pullHint.style.opacity = '1';
+        pullHint.textContent = 'Release! Launching...';
+        runRefreshSequence().catch(function (err) {
+          console.warn('refresh sequence failed', err);
+          rocket.classList.remove('fly-seq','launch-seq','return-seq','dragging','pull-ready','powering');
+          clearRocketInlineMotion();
+          rocketSpin.style.transform = '';
+          scene.style.setProperty('--flame-scale', '1.05');
+          scene.style.setProperty('--flame-width', '1');
+          scene.style.setProperty('--trail-scale', '1');
+          pullState.animating = false;
+          busy = false;
+          btnRefresh.disabled = false;
+          pullHint.textContent = 'Drag to refresh';
+          render(true);
+        });
+      }
+      rocket.addEventListener('pointerup', endPull);
+      rocket.addEventListener('pointercancel', endPull);
+      rocket.addEventListener('lostpointercapture', endPull);
+      window.addEventListener('pointerup', function (e) {
+        if (pullState.active) endPull(e);
+      });
 
       var cornerVideo = document.getElementById('cornerVideo');
       cornerVideo.muted = true;
@@ -2176,16 +2780,16 @@
       scheduleVideoKick();
       document.addEventListener('touchstart', function () { ensureCornerVideoPlaying(true); }, { once: true, passive: true });
 
-      btnRefresh.addEventListener('click', tick);
+      btnRefresh.addEventListener('click', function () { if (pullState.animating) return; runRefreshSequence().catch(function (err) { console.warn('refresh sequence failed', err); }); });
       btnReplay.addEventListener('click', function () {
         triggerEffect('up');
         setDirection('up');
         elStatus.textContent = 'Replaying the ascent effect — price is unchanged.';
       });
 
-      window.addEventListener('resize', render, { passive: true });
+      window.addEventListener('resize', function () { if (!pullState.animating && !pullState.dragging) render(true); }, { passive: true });
       window.addEventListener('orientationchange', function () {
-        setTimeout(render, 60);
+        setTimeout(function () { if (!pullState.animating && !pullState.dragging) render(true); }, 60);
         setTimeout(function () { ensureCornerVideoPlaying(false); }, 120);
         setTimeout(function () { ensureCornerVideoPlaying(false); }, 500);
       }, { passive: true });
@@ -2211,6 +2815,10 @@
       tick();
       setInterval(tick, POLL_MS);
     })();
+  </script>
+</body>
+</html>
+ })();
   </script>
 </body>
 </html>
