@@ -1315,6 +1315,15 @@
       .dip .shockwave, .dip .debris i, .dip .rocket-art,
       .rocket-spin.spinning { animation-duration: .01ms !important; }
     }
+  
+    @media (pointer: coarse) {
+      .scene.flying .rocket, .scene.flying .rocket *,
+      .rocket.dragging, .rocket.dragging * { filter: none !important; mix-blend-mode: normal !important; }
+      .scene.flying .rocket-glow, .scene.flying .engine-aura,
+      .scene.flying .smoke-puff, .scene.flying .plume-ember, .scene.flying .plume-core { display: none !important; }
+      .scene.flying * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+      .scene.flying .star, .scene.flying .cloud { animation-play-state: paused !important; }
+    }
   </style>
 </head>
 <body>
@@ -2345,9 +2354,9 @@
             if (opts.endTilt != null) tilt = lerpAngleDeg(tilt, opts.endTilt, smooth((e - 0.9) / 0.1));
             setRocketTransform(pos.x, pos.y, tilt, 1);
             var power = opts.powerFrom + (opts.powerTo - opts.powerFrom) * e;
-            scene.style.setProperty('--flame-scale', (0.9 + power * 2.4).toFixed(2));
-            scene.style.setProperty('--flame-width', (0.95 + power * 0.65).toFixed(2));
-            scene.style.setProperty('--trail-scale', (0.8 + power * 2.8).toFixed(2));
+            rocket.style.setProperty('--flame-scale', (0.9 + power * 2.4).toFixed(2));
+            rocket.style.setProperty('--flame-width', (0.95 + power * 0.65).toFixed(2));
+            rocket.style.setProperty('--trail-scale', (0.8 + power * 2.8).toFixed(2));
             if (t < 1) requestAnimationFrame(frame); else resolve();
           }
           requestAnimationFrame(frame);
@@ -2382,8 +2391,8 @@
             var ramp = basePower + (4.8 - basePower) * Math.min(1, t * 1.8);
             var pulse = 1 + Math.sin(t * Math.PI * 10) * 0.18;
             var jitterY = Math.sin(t * Math.PI * 22) * 3.2;
-            scene.style.setProperty('--flame-scale', (ramp * pulse).toFixed(2));
-            scene.style.setProperty('--trail-scale', ((ramp + 0.8) * pulse).toFixed(2));
+            rocket.style.setProperty('--flame-scale', (ramp * pulse).toFixed(2));
+            rocket.style.setProperty('--trail-scale', ((ramp + 0.8) * pulse).toFixed(2));
             // "crazy horsepower" vibration while holding at top (no spin)
             setRocketTransform(basePos.x, basePos.y + jitterY, 0, basePos.scale);
             if (t < 1) requestAnimationFrame(frame);
@@ -2434,6 +2443,7 @@
           var top = { x: centerX, y: Math.max(8, H * 0.02) - rocket.offsetTop };
           rocket.classList.remove('return-seq', 'fly-seq', 'dragging');
           rocket.classList.add('launch-seq', 'powering');
+          scene.classList.add('flying');
           pullHint.textContent = 'Launch!';
           pullHint.style.opacity = '1';
           setMode('loading', 'Refreshing…');
@@ -2578,6 +2588,8 @@
           // Remove inline transform while seq classes still suppress transitions.
           rocket.style.transform = '';
           rocketSpin.style.transform = '';
+          ['--flame-scale', '--flame-width', '--trail-scale'].forEach(function (v) { rocket.style.removeProperty(v); });
+          scene.classList.remove('flying');
           scene.style.setProperty('--flame-scale', '1.05');
           scene.style.setProperty('--flame-width', '1');
           scene.style.setProperty('--trail-scale', '1');
