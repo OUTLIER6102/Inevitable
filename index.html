@@ -1317,12 +1317,18 @@
     }
   
     @media (pointer: coarse) {
-      .scene.flying .rocket, .scene.flying .rocket *,
-      .rocket.dragging, .rocket.dragging * { filter: none !important; mix-blend-mode: normal !important; }
+      .scene.flying *, .scene.flying *::before, .scene.flying *::after,
+      .rocket.dragging, .rocket.dragging * {
+        animation: none !important; filter: none !important; mix-blend-mode: normal !important;
+        -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important;
+      }
       .scene.flying .rocket-glow, .scene.flying .engine-aura,
       .scene.flying .smoke-puff, .scene.flying .plume-ember, .scene.flying .plume-core { display: none !important; }
-      .scene.flying * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-      .scene.flying .star, .scene.flying .cloud { animation-play-state: paused !important; }
+    }
+    .app-version {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: max(3px, calc(env(safe-area-inset-bottom) - 14px));
+      font-size: 10px; color: rgba(255,255,255,.6); pointer-events: none; z-index: 20;
     }
   </style>
 </head>
@@ -1571,6 +1577,7 @@
     <video class="corner-video" id="cornerVideo" autoplay loop muted playsinline webkit-playsinline preload="metadata" poster="./dogecoin.webp" aria-label="Looping Doge clip">
       <source src="./doge-miner.mp4" type="video/mp4">
     </video>
+    <div class="app-version">v1.0.2</div>
   </main>
 
   <script>
@@ -2318,7 +2325,18 @@
 
       // Flies several joined curves as ONE motion: one clock, one speed curve,
       // so there is no pause at the joints. The nose follows the path.
+      var liteMotion = window.matchMedia('(pointer: coarse)').matches;
+      function setFlame(name, value) {
+        // changing the flame repaints the whole rocket SVG, which is what stalls iOS Safari
+        if (liteMotion && rocket.style.getPropertyValue(name)) return;
+        rocket.style.setProperty(name, value);
+      }
+      function resetFlame() {
+        ['--flame-scale', '--flame-width', '--trail-scale'].forEach(function (v) { rocket.style.removeProperty(v); });
+      }
+
       function flyPath(curves, duration, opts) {
+        resetFlame();
         var pts = [], len = [0];
         curves.forEach(function (curve, k) {
           for (var i = k ? 1 : 0; i <= 200; i++) pts.push(curve(i / 200));
@@ -2354,9 +2372,9 @@
             if (opts.endTilt != null) tilt = lerpAngleDeg(tilt, opts.endTilt, smooth((e - 0.9) / 0.1));
             setRocketTransform(pos.x, pos.y, tilt, 1);
             var power = opts.powerFrom + (opts.powerTo - opts.powerFrom) * e;
-            rocket.style.setProperty('--flame-scale', (0.9 + power * 2.4).toFixed(2));
-            rocket.style.setProperty('--flame-width', (0.95 + power * 0.65).toFixed(2));
-            rocket.style.setProperty('--trail-scale', (0.8 + power * 2.8).toFixed(2));
+            setFlame('--flame-scale', (0.9 + power * 2.4).toFixed(2));
+            setFlame('--flame-width', (0.95 + power * 0.65).toFixed(2));
+            setFlame('--trail-scale', (0.8 + power * 2.8).toFixed(2));
             if (t < 1) requestAnimationFrame(frame); else resolve();
           }
           requestAnimationFrame(frame);
@@ -2381,6 +2399,7 @@
       }
 
       function animatePowerHold(duration, startPower) {
+        resetFlame();
         return new Promise(function (resolve) {
           var t0 = performance.now();
           var basePower = startPower == null ? 2.8 : startPower;
@@ -2391,8 +2410,8 @@
             var ramp = basePower + (4.8 - basePower) * Math.min(1, t * 1.8);
             var pulse = 1 + Math.sin(t * Math.PI * 10) * 0.18;
             var jitterY = Math.sin(t * Math.PI * 22) * 3.2;
-            rocket.style.setProperty('--flame-scale', (ramp * pulse).toFixed(2));
-            rocket.style.setProperty('--trail-scale', ((ramp + 0.8) * pulse).toFixed(2));
+            setFlame('--flame-scale', (ramp * pulse).toFixed(2));
+            setFlame('--trail-scale', ((ramp + 0.8) * pulse).toFixed(2));
             // "crazy horsepower" vibration while holding at top (no spin)
             setRocketTransform(basePos.x, basePos.y + jitterY, 0, basePos.scale);
             if (t < 1) requestAnimationFrame(frame);
@@ -2588,7 +2607,7 @@
           // Remove inline transform while seq classes still suppress transitions.
           rocket.style.transform = '';
           rocketSpin.style.transform = '';
-          ['--flame-scale', '--flame-width', '--trail-scale'].forEach(function (v) { rocket.style.removeProperty(v); });
+          resetFlame();
           scene.classList.remove('flying');
           scene.style.setProperty('--flame-scale', '1.05');
           scene.style.setProperty('--flame-width', '1');
