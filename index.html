@@ -323,6 +323,8 @@
     .rocket.return-seq .pull-hint,
     .rocket.fly-seq .pull-hint { opacity: 0 !important; transition: none; }
 
+    .rocket.max-thrust .trail,
+    .rocket.max-thrust .plume-core { opacity: 0 !important; }
     .tri-flame { opacity: 0; transition: opacity .25s ease; }
     .rocket.max-thrust .tri-flame { opacity: 1; }
     .rocket.max-thrust .flame { opacity: 0; }
@@ -1317,11 +1319,13 @@
     }
   
     @media (pointer: coarse) {
-      .scene.flying *, .scene.flying *::before, .scene.flying *::after,
+      /* effects are removed from the rocket only; the sky keeps its blur and glow */
+      .scene.flying .rocket, .scene.flying .rocket *,
+      .scene.flying .rocket *::before, .scene.flying .rocket *::after,
       .rocket.dragging, .rocket.dragging * {
-        animation: none !important; filter: none !important; mix-blend-mode: normal !important;
-        -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important;
+        animation: none !important; filter: none !important; mix-blend-mode: normal !important; box-shadow: none !important;
       }
+      .scene.flying .star, .scene.flying .cloud { animation-play-state: paused !important; }
       .scene.flying .rocket-glow, .scene.flying .engine-aura,
       .scene.flying .smoke-puff, .scene.flying .plume-ember, .scene.flying .plume-core { display: none !important; }
     }
@@ -1577,7 +1581,7 @@
     <video class="corner-video" id="cornerVideo" autoplay loop muted playsinline webkit-playsinline preload="metadata" poster="./dogecoin.webp" aria-label="Looping Doge clip">
       <source src="./doge-miner.mp4" type="video/mp4">
     </video>
-    <div class="app-version">v1.0.2</div>
+    <div class="app-version">v1.0.3</div>
   </main>
 
   <script>
