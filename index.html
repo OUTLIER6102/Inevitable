@@ -1335,6 +1335,20 @@
       bottom: max(3px, calc(env(safe-area-inset-bottom) - 14px));
       font-size: 10px; color: rgba(255,255,255,.6); pointer-events: none; z-index: 20;
     }
+
+    /* in flight: three flickering flames instead of one stretched flame */
+    .tri-flame { transform-origin: 60px 140px; transition: opacity .2s ease, transform .3s ease; }
+    .rocket.launch-seq .tri-flame { opacity: 1; transform: scale(.85, .7); }
+    .rocket.return-seq .tri-flame { opacity: 1; transform: scale(.8, .6); }
+    .rocket.max-thrust .tri-flame { transform: none; }
+    .rocket.launch-seq .flame, .rocket.return-seq .flame,
+    .rocket.launch-seq .trail, .rocket.return-seq .trail,
+    .rocket.launch-seq .plume-core, .rocket.return-seq .plume-core { opacity: 0 !important; }
+    .rocket.launch-seq svg.rocket-art, .rocket.return-seq svg.rocket-art { overflow: visible; }
+    /* phones freeze other effects in flight, but the flames keep moving */
+    .scene.flying .rocket .tri-flame g { animation: triFlame .23s linear infinite !important; }
+    .scene.flying .rocket .tri-flame g:nth-child(2) { animation-delay: -.09s !important; }
+    .scene.flying .rocket .tri-flame g:nth-child(3) { animation-delay: -.15s !important; }
   </style>
 </head>
 <body>
@@ -1580,7 +1594,7 @@
     <video class="corner-video" id="cornerVideo" autoplay loop muted playsinline webkit-playsinline preload="metadata" poster="./dogecoin.webp" aria-label="Looping Doge clip">
       <source src="./doge-miner.mp4" type="video/mp4">
     </video>
-    <div class="app-version">v1.2.6</div>
+    <div class="app-version">v1.3.4</div>
   </main>
 
   <script>
@@ -2544,29 +2558,32 @@
           var goingUp = moved && previousPrice > startPrice;
           var goingDown = moved && previousPrice < startPrice;
           pullHint.textContent = goingUp ? 'To the moon...' : (goingDown ? 'Dipping...' : 'Flying to live price...');
-          rocket.classList.remove('launch-seq', 'max-thrust');
+          rocket.classList.remove('launch-seq');
           rocket.classList.add('return-seq', 'powering');
 
           // 3. One continuous return: up, left, down, through the start heading right, land (2.7s)
           var from = getCurrentRocketTransform();
-          var start = onRoute(0); // from the route as rebuilt after the refresh
-          var inertia = { x: from.x, y: from.y - H * 0.08 };
-          var endLen = routeLength * (routeWindowStart + clamp(routeProgress, 0, 1) * (routeWindowEnd - routeWindowStart));
-          function landing(t) { return onRoute(endLen * t); }
-          // the arc arrives along the route's own direction, so the joint is seamless
-          var s0 = onRoute(0), s1 = onRoute(8);
-          var sl = Math.hypot(s1.x - s0.x, s1.y - s0.y) || 1;
-          var ux = (s1.x - s0.x) / sl, uy = (s1.y - s0.y) / sl;
-          var reach = Math.min(W * 0.32, 60 / Math.max(0.05, -uy)), sweep, minX, i;
-          // widest left arc that still keeps the rocket on screen
-          do {
-            sweep = bez(from, inertia, { x: start.x - ux * reach, y: start.y - uy * reach }, start);
-            for (minX = Infinity, i = 0; i <= 40; i++) minX = Math.min(minX, sweep(i / 40).x + rocket.offsetLeft);
-            reach *= 0.9;
-          } while (minX < g.rocketW * 0.3 && reach > 30);
+          // 3a. Keep going: blast straight off the top of the screen
+          var gone = { x: from.x, y: -rocket.offsetTop - rocket.offsetHeight * 2.8 };
+          await flyPath([
+            bez(from, { x: from.x, y: from.y + (gone.y - from.y) / 3 }, { x: from.x, y: from.y + (gone.y - from.y) * 2 / 3 }, gone)
+          ], 700, { accel: 0.75, brake: 0.001, powerFrom: 3.6, powerTo: 4.8 });
+          rocket.classList.remove('max-thrust');
 
-          await flyPath([sweep, landing], 2700,
-            { accel: 0.22, brake: 0.38, powerFrom: 2.0, powerTo: goingDown ? 0.25 : 1.1, endTilt: target.tilt });
+          // 3b. Come in from beyond the left edge, pass the route start, ride the curve to the price
+          var start = onRoute(0), s1 = onRoute(8);
+          var sl = Math.hypot(s1.x - start.x, s1.y - start.y) || 1;
+          var ux = (s1.x - start.x) / sl, uy = (s1.y - start.y) / sl;
+          var runIn = (start.x + rocket.offsetLeft + rocket.offsetHeight * 1.5) / Math.max(0.5, ux);
+          var outside = { x: start.x - ux * runIn, y: start.y - uy * runIn };
+          var endLen = routeLength * (routeWindowStart + clamp(routeProgress, 0, 1) * (routeWindowEnd - routeWindowStart));
+          setRocketTransform(outside.x, outside.y, Math.atan2(uy, ux) * 180 / Math.PI + 90, 1);
+          await new Promise(function (resolve) { setTimeout(resolve, 180); });
+          await flyPath([
+            bez(outside, { x: outside.x + ux * runIn / 3, y: outside.y + uy * runIn / 3 },
+              { x: start.x - ux * runIn / 3, y: start.y - uy * runIn / 3 }, start),
+            function (t) { return onRoute(endLen * t); }
+          ], 1900, { v0: 0.6, accel: 0.2, brake: 0.55, powerFrom: 2.0, powerTo: goingDown ? 0.25 : 1.1, endTilt: target.tilt });
 
           // Finish exactly at latest route position.
           setRocketTransform(target.x, target.y, target.tilt, 1);
