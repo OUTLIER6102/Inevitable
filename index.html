@@ -1319,6 +1319,12 @@
       .rocket-spin.spinning { animation-duration: .01ms !important; }
     }
   
+    /* Reduced motion: no movement, but the message still has to be readable */
+    @media (prefers-reduced-motion: reduce) {
+      .boost .callout, .dip .callout { animation: calloutStill 1.8s steps(1, end) !important; }
+    }
+    @keyframes calloutStill { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+
     @media (pointer: coarse) {
       /* effects are removed from the rocket only; the sky keeps its blur and glow */
       .scene.flying .rocket, .scene.flying .rocket *,
@@ -1594,7 +1600,7 @@
     <video class="corner-video" id="cornerVideo" autoplay loop muted playsinline webkit-playsinline preload="metadata" poster="./dogecoin.webp" aria-label="Looping Doge clip">
       <source src="./doge-miner.mp4" type="video/mp4">
     </video>
-    <div class="app-version">v1.3.4</div>
+    <div class="app-version">v1.3.6</div>
   </main>
 
   <script>
@@ -1929,8 +1935,9 @@
         var rocketH = rocket.offsetHeight || 200;
         // Map the live price into the enlarged middle section of the route;
         // the outer sections stay reserved for the continuation ellipses.
-        var ratio = routeWindowStart +
-          clamp(routeProgress, 0, 1) * (routeWindowEnd - routeWindowStart);
+        var ratio = hasLivePrice
+          ? routeWindowStart + clamp(routeProgress, 0, 1) * (routeWindowEnd - routeWindowStart)
+          : 0; // no price yet: wait at the start of the route
 
         var startX = sceneRect.width * 0.07;
         var endX = moonRect.width
@@ -2024,6 +2031,7 @@
       }
 
       function applyPrice(price, change24h, source) {
+        var firstPrice = !hasLivePrice;
         hasLivePrice = true;
         elPrice.textContent = formatPrice(price);
         elSource.textContent = 'Source ' + source;
@@ -2084,7 +2092,47 @@
           elStatus.textContent = 'Price holding — steady orbit 🛰️';
         }
 
-        render();
+        if (firstPrice && !pullState.active) {
+          flyToFirstPrice();
+        } else {
+          render();
+        }
+      }
+
+      // First price: fly up the route from the start instead of sliding across.
+      async function flyToFirstPrice() {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          rocket.style.transition = 'none';
+          render(true);
+          void rocket.offsetWidth;
+          rocket.style.transition = '';
+          return;
+        }
+        pullState.animating = true;
+        busy = true;
+        btnRefresh.disabled = true;
+        rocket.classList.add('fly-seq', 'powering');
+        scene.classList.add('flying');
+        try {
+          render(true); // route now has the real price labels
+          var target = getRocketBase();
+          var endLen = routeLength * (routeWindowStart + clamp(routeProgress, 0, 1) * (routeWindowEnd - routeWindowStart));
+          var halfH = (rocket.offsetHeight || 200) / 2;
+          await flyPath([function (t) {
+            var q = routeFill.getPointAtLength(endLen * t);
+            return { x: q.x - rocket.offsetLeft, y: q.y - halfH - rocket.offsetTop };
+          }], 2200, { accel: 0.35, brake: 0.5, powerFrom: 2.8, powerTo: 1.1, endTilt: target.tilt });
+        } finally {
+          render(true);
+          rocket.style.transform = '';
+          void rocket.offsetWidth; // settle before the CSS transition comes back
+          resetFlame();
+          rocket.classList.remove('fly-seq', 'powering');
+          scene.classList.remove('flying');
+          pullState.animating = false;
+          busy = false;
+          btnRefresh.disabled = false;
+        }
       }
 
       function applyBtcPrice(price, change24h, source) {
@@ -2441,7 +2489,7 @@
         });
       }
 
-      async function runRefreshSequence() {
+      async function runRefreshSequence(fromPrice) {
         if (pullState.animating) return;
 
         pullState.animating = true;
@@ -2455,7 +2503,8 @@
 
         var finalPos = null;
         var seqOk = false;
-        var startPrice = previousPrice; // what the screen showed when the pull was released
+        // Pulls pass the price from before the drag: a fetch can land while the finger is still down.
+        var startPrice = fromPrice != null ? fromPrice : previousPrice;
 
         try {
           render(true);
@@ -2658,6 +2707,7 @@
         pullState.pointerId = e.pointerId;
         pullState.startY = e.clientY;
         pullState.startX = e.clientX;
+        pullState.startPrice = previousPrice; // the price on screen when the pull began
         pullState.pull = 0;
         pullState.base = getRocketBase(); // lock base for a stable pull
         rocket.classList.add('pull-ready');
@@ -2737,7 +2787,7 @@
         scene.style.setProperty('--trail-scale', '1.1');
         pullHint.style.opacity = '1';
         pullHint.textContent = 'Release! Launching...';
-        runRefreshSequence().catch(function (err) {
+        runRefreshSequence(pullState.startPrice).catch(function (err) {
           console.warn('refresh sequence failed', err);
           rocket.classList.remove('fly-seq','launch-seq','return-seq','dragging','pull-ready','powering');
           clearRocketInlineMotion();
@@ -2864,7 +2914,10 @@
       window.addEventListener('focus', function () { ensureCornerVideoPlaying(false); });
 
       elRing.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(1);
+      rocket.style.transition = 'none';
       render();
+      void rocket.offsetWidth;
+      rocket.style.transition = '';
       updateCountdown();
       setInterval(updateCountdown, 250);
       tick();
